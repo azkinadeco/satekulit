@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>Sate Kulit</title>
+<meta name="claude:search" content="Sate Kulit adalah game horor first-person berlatar warung sate tenda di sebuah gang di Kayutangan, Malang, lalu di pinggir jalan sepi dekat makam tua. Pemain bekerja shift malam: membakar sate kulit, mengipasi arang, memompa petromaks dan melayani pelanggan, sementara penampakan seperti pocong dan kuntilanak makin parah selama enam malam. Grafis 3D gelap dengan bayangan dan efek sinematik, kontrol sentuh, mirip game simulasi kerja horor ala Jepang.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Rubik+Wet+Paint&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.min.js" } }
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="grain"></div>
+<div id="itch"></div>
+<div id="flash"></div>
+
+<section id="title" class="screen on">
+  <div class="tbox">
+    <p class="kicker">Malang, musim hujan</p>
+    <h1>Sate Kulit</h1>
+    <p class="tag">Warung tenda, buka jam 23.00 sampai habis.<br>Jangan tanya kulit apa.</p>
+    <div class="menu">
+      <button id="btn-new">Mulai baru</button>
+      <button id="btn-cont" hidden>Lanjutkan</button>
+      <button id="btn-how">Cara main</button>
+      <button id="btn-set">Pengaturan</button>
+    </div>
+    <p class="note">Pakai headphone. Mengandung tema kanibalisme dan gambar mengerikan.</p>
+  </div>
+  <p id="loading">Memuat…</p>
+</section>
+
+<section id="how" class="screen panel">
+  <div class="pbox">
+    <h2>Cara main</h2>
+    <ul>
+      <li><b>Jalan:</b> geser sisi kiri layar (atau W A S D).</li>
+      <li><b>Lihat sekeliling:</b> geser sisi kanan layar (atau seret mouse).</li>
+      <li><b>Pakai / ambil:</b> arahkan titik tengah ke benda, lalu tekan tombol bulat (atau E / klik).</li>
+      <li><b>Dialog:</b> ketuk layar untuk lanjut.</li>
+      <li><b>Masak:</b> kotak es → panggangan → kipas arang → balik → angkat → piring → bumbu → lontong/nasi → antar.</li>
+      <li>Di lapak dekat makam, <b>pompa petromaks</b> supaya tetap terang. Kalau gelap, yang di makam mendekat.</li>
+      <li>Setiap malam, Cak Darmo memberimu <b>jatah</b>. Pilihanmu menentukan akhir cerita.</li>
+    </ul>
+    <button class="back">Kembali</button>
+  </div>
+</section>
+
+<section id="settings" class="screen panel">
+  <div class="pbox">
+    <h2>Pengaturan</h2>
+    <label class="row">Kepekaan kamera <input id="set-sens" type="range" min="0.4" max="2.2" step="0.1" value="1"></label>
+    <label class="row">Kualitas grafis
+      <select id="set-q"><option value="high" selected>Tinggi (HD + bayangan)</option><option value="mid">Sedang</option><option value="low">Rendah (HP lama)</option></select>
+    </label>
+    <label class="row">Suara karakter <input id="set-voice" type="checkbox" checked></label>
+    <label class="row">Teks besar <input id="set-big" type="checkbox"></label>
+    <label class="row">Efek layar (grain &amp; goyang) <input id="set-fx" type="checkbox" checked></label>
+    <button class="back">Kembali</button>
+  </div>
+</section>
+
+<section id="hud" class="off">
+  <div id="topbar"><span id="h-night">Malam 1</span><span id="h-clock">23:00</span><span id="h-money">Rp 0</span><button id="btn-pause" aria-label="Jeda">II</button></div>
+  <div id="objective"></div>
+  <div id="tickets"></div>
+  <div id="crosshair"></div>
+  <div id="prompt"></div>
+  <div id="heat"><span>Arang</span><i><b></b></i><em id="slots"></em></div>
+  <div id="handbox"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="caption" role="status" aria-live="polite"></div>
+  <div id="stick"><i></i></div>
+  <button id="act" aria-label="Tindakan">Pakai</button>
+</section>
+
+<section id="dlg" class="off" aria-live="polite">
+  <div class="dbox"><b id="dlg-name"></b><p id="dlg-text"></p><span class="more">▼</span></div>
+</section>
+<section id="choices" class="off"></section>
+
+<section id="card" class="off"><div id="card-text"></div></section>
+
+<section id="phone" class="off">
+  <div class="ph">
+    <div class="ph-top"><span id="ph-time">04:12</span><span>Pesan</span></div>
+    <div id="ph-msgs"></div>
+    <button id="ph-close">Tutup</button>
+  </div>
+</section>
+
+<section id="pause" class="screen panel">
+  <div class="pbox">
+    <h2>Jeda</h2>
+    <div class="menu">
+      <button id="btn-resume">Lanjut main</button>
+      <button id="btn-restart">Ulangi malam ini</button>
+      <button id="btn-set2">Pengaturan</button>
+      <button id="btn-menu">Menu utama</button>
+    </div>
+  </div>
+</section>
+
+<section id="ending" class="screen panel">
+  <div class="pbox end">
+    <p class="kicker" id="end-kicker">Akhir</p>
+    <h2 id="end-title"></h2>
+    <p id="end-sub"></p>
+    <p id="end-stats"></p>
+    <div class="menu"><button id="btn-end-menu">Menu utama</button></div>
+  </div>
+</section>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

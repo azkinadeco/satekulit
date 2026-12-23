@@ -1,0 +1,14 @@
+{
+  "name": "sate-kulit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SATE KULIT - first-person Indonesian horror cooking game (Three.js)",
+  "scripts": {
+    "serve": "python3 -m http.server 8080",
+    "voice": "node scripts/gen_voice.mjs"
+  },
+  "devDependencies": {
+    "lamejs": "^1.2.1"
+  }
+}
