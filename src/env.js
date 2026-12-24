@@ -1,9 +1,11 @@
 // Extra environments: Malang details for the gang, the roadside by the old cemetery, sky, light shafts.
 import * as THREE from 'three';
 import { tex, rng } from './tex.js';
-import { makeHuman, makeGenderuwo } from './npc.js';
+import { makeHuman, makeGenderuwo, poseStand } from './npc.js';
+import { dressGhost, horrorFace } from './scare.js';
 
-const lam = (o) => new THREE.MeshLambertMaterial(o);
+import { toPBR } from './pbr.js';
+const lam = (o) => toPBR(new THREE.MeshLambertMaterial(o));
 const basic = (o) => new THREE.MeshBasicMaterial(o);
 
 export function buildSky(scene) {
@@ -157,9 +159,11 @@ export function buildMakam(W) {
   R.incense = new THREE.Vector3(-9.4, 0.3, 5.2);
   // kuntilanak on the branch (hidden until her moment)
   const kunti = makeHuman({ shirt: '#e0ddd2', pants: '#d8d5ca', skin: '#d9cfc4', hair: '#050404', long: true, veil: true, face: { eye: '#000', pale: true }, seed: 77 });
+  dressGhost(kunti, 'kunti', { hair: true, cover: 0.3, hairLen: 1.1, hairN: 120, glow: 0x330000, robe: true, robeColor: 0xe8e4da });
   kunti.g.position.set(-10.2, 3.6, 5.2); kunti.g.rotation.y = 1.2; kunti.g.visible = false; mk.add(kunti.g); R.kunti = kunti;
   // the guardian (hidden)
-  const gw = makeGenderuwo(); gw.position.set(-12.3, 0, 7.6); gw.rotation.y = 0.9; gw.visible = false; mk.add(gw); R.genderuwo = gw;
+  const gw = makeGenderuwo();
+  { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.8), new THREE.MeshStandardMaterial({ map: horrorFace('gw', 0), transparent: true, alphaTest: 0.1, emissive: 0x220000, roughness: 0.8 })); f.position.set(0, 2.95, 0.31); gw.add(f); } gw.position.set(-12.3, 0, 7.6); gw.rotation.y = 0.9; gw.visible = false; mk.add(gw); R.genderuwo = gw;
   // bamboo grove on the right
   const bam = lam({ map: tex('bamboo') });
   for (let i = 0; i < 70; i++) {

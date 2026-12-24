@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Rubik+Wet+Paint&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">
-{ "imports": { "three": "./vendor/three/three.module.min.js" } }
+{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
 </script>
 </head>
 <body>
@@ -21,19 +21,36 @@
 <div id="flash"></div>
 
 <section id="title" class="screen on">
-  <div class="tbox">
-    <p class="kicker">Malang, musim hujan</p>
-    <h1>Sate Kulit</h1>
-    <p class="tag">Warung tenda, buka jam 23.00 sampai habis.<br>Jangan tanya kulit apa.</p>
-    <div class="menu">
-      <button id="btn-new">Mulai baru</button>
-      <button id="btn-cont" hidden>Lanjutkan</button>
-      <button id="btn-how">Cara main</button>
-      <button id="btn-set">Pengaturan</button>
-    </div>
-    <p class="note">Pakai headphone. Mengandung tema kanibalisme dan gambar mengerikan.</p>
+  <div class="t-shade"></div>
+  <div class="t-wrap">
+    <header class="t-logo">
+      <p class="kicker"><span class="dot"></span>Kayutangan, Malang <span class="sep">·</span> buka 23.00</p>
+      <h1 data-text="Sate Kulit">Sate Kulit</h1>
+      <p class="tag">Kerja malam di warung Cak Darmo kelihatannya gampang.<br>Bakar, kipas, sajikan. <em>Jangan tanya kulit apa.</em></p>
+    </header>
+    <nav class="board" aria-label="Menu utama">
+      <div class="board-head"><span>MENU</span><span>WARUNG CAK DARMO</span></div>
+      <button id="btn-new" class="item"><span class="nm">Mulai baru</span><i></i><span class="pr">Malam 1</span></button>
+      <button id="btn-cont" class="item" hidden><span class="nm">Lanjutkan</span><i></i><span class="pr" id="cont-pr">Malam 2</span></button>
+      <button id="btn-end" class="item"><span class="nm">Akhir cerita</span><i></i><span class="pr" id="end-pr">0/6</span></button>
+      <button id="btn-how" class="item"><span class="nm">Cara main</span><i></i><span class="pr">?</span></button>
+      <button id="btn-set" class="item"><span class="nm">Pengaturan</span><i></i><span class="pr">⚙</span></button>
+      <p class="board-foot">Sate kulit spesial: <s>tidak dijual</s> hanya untuk karyawan</p>
+    </nav>
   </div>
-  <p id="loading">Memuat…</p>
+  <footer class="t-foot">
+    <p class="note"><span class="hp">🎧</span> Pakai headphone. Ada adegan mengagetkan, darah, dan tema kanibalisme.</p>
+    <p id="loading">Memuat…</p>
+  </footer>
+</section>
+
+<section id="endings" class="screen panel">
+  <div class="pbox">
+    <h2>Akhir Cerita</h2>
+    <p class="sub">Pilihanmu, apa yang kamu makan, dan apa yang kamu temukan menentukan akhir cerita.</p>
+    <ol id="end-list" class="end-list"></ol>
+    <button class="back" data-back>Kembali</button>
+  </div>
 </section>
 
 <section id="how" class="screen panel">
@@ -47,6 +64,8 @@
       <li><b>Masak:</b> kotak es → panggangan → kipas arang → balik → angkat → piring → bumbu → lontong/nasi → antar.</li>
       <li>Di lapak dekat makam, <b>pompa petromaks</b> supaya tetap terang. Kalau gelap, yang di makam mendekat.</li>
       <li>Setiap malam, Cak Darmo memberimu <b>jatah</b>. Pilihanmu menentukan akhir cerita.</li>
+      <li>Periksa benda di sekitarmu. Ada <b>4 petunjuk</b> tentang masa lalu Prabo. Tanpa itu, ada akhir cerita yang tidak akan terbuka.</li>
+      <li>Ada <b>6 akhir cerita</b>. Lihat menu <b>Akhir cerita</b> untuk petunjuknya.</li>
     </ul>
     <button class="back">Kembali</button>
   </div>

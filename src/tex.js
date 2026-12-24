@@ -61,6 +61,7 @@ export function tex(name, opts = {}) {
   const key = name + JSON.stringify(opts);
   if (cache.has(key)) return cache.get(key);
   const t = build(name, opts);
+  if (t) t.userData.kind = name;
   cache.set(key, t);
   return t;
 }

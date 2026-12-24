@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { tex } from './tex.js';
 
 const RAW = new THREE.Color('#d9a49a'), GOLD = new THREE.Color('#c27a30'), BURNT = new THREE.Color('#2a1a10');
-const lam = (o) => new THREE.MeshLambertMaterial(o);
+import { toPBR } from './pbr.js';
+const lam = (o) => toPBR(new THREE.MeshLambertMaterial(o));
 const stickMat = lam({ color: 0xcaa978 });
 
 export function makeBundle(mark) {

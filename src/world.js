@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { tex, rng } from './tex.js';
 
-const lam = (opts) => new THREE.MeshLambertMaterial(opts);
+import { toPBR } from './pbr.js';
+const lam = (o) => toPBR(new THREE.MeshLambertMaterial(o));
 const basic = (opts) => new THREE.MeshBasicMaterial(opts);
 
 export function buildWorld(scene) {

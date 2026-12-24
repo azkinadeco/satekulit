@@ -1,8 +1,10 @@
 // Low-poly humans, ghosts and floating skins.
 import * as THREE from 'three';
 import { tex } from './tex.js';
+import { horrorFace } from './scare.js';
 
-const lam = (o) => new THREE.MeshLambertMaterial(o);
+import { toPBR } from './pbr.js';
+const lam = (o) => toPBR(new THREE.MeshLambertMaterial(o));
 
 // box whose corners are pushed toward a sphere: keeps per-face UVs/material groups (face texture)
 export function roundBox(w, h, d, k = 0.55, seg = 5) {
@@ -137,13 +139,16 @@ export function rippleSkin(m, dt, amt = 1) {
 // ---- pocong: a shrouded corpse that hops ----
 export function makePocong() {
   const g = new THREE.Group();
-  const cloth = new THREE.MeshLambertMaterial({ map: tex('shroud') });
+  const cloth = lam({ map: tex('shroud') });
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 1.2, 4, 10), cloth);
   body.position.y = 0.85; body.scale.z = 0.85; g.add(body);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), cloth); head.position.y = 1.72; g.add(head);
   // dark rotting face opening
-  const face = new THREE.Mesh(new THREE.CircleGeometry(0.1, 12), new THREE.MeshLambertMaterial({ map: tex('face', { skin: '#3a3a32', hollow: true, seed: 8 }) }));
-  face.position.set(0, 1.71, 0.165); face.scale.y = 1.25; g.add(face);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.27), new THREE.MeshStandardMaterial({ map: horrorFace('pocong', 0), transparent: true, alphaTest: 0.1, roughness: 0.6 }));
+  face.position.set(0, 1.71, 0.168); g.add(face);
+  // stains of grave dirt and old blood on the shroud
+  const stain = new THREE.Mesh(new THREE.CapsuleGeometry(0.245, 1.2, 4, 10), new THREE.MeshStandardMaterial({ color: 0x3a2a1a, transparent: true, opacity: 0.35, roughness: 1, depthWrite: false }));
+  stain.position.y = 0.6; stain.scale.set(1.01, 0.6, 0.86); g.add(stain);
   // knots (top and bottom ties)
   for (const y of [1.93, 0.1]) { const k = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), cloth); k.position.y = y; k.scale.set(1, 1.5, 1); g.add(k); }
   const neckTie = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.025, 6, 12), cloth); neckTie.rotation.x = Math.PI / 2; neckTie.position.y = 1.55; g.add(neckTie);

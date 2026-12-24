@@ -2,15 +2,16 @@
 // Speaker codes: D Cak Darmo · B Prabo (spoken) · T Prabo (thought) · H Pak Hadi · Y Mas Yogi · S Mbak Sari
 // P Pak Gatot (polisi) · SP Pak Supri (sopir truk) · MB Mbah Ginah · RADIO
 // M Mita (arwah) · A Andik (arwah) · SL Pak Slamet (arwah) · YG Yogi (arwah) · SR Sari (arwah)
-// G arwah tanpa wajah · GW sing mbaurekso · N narasi (tanpa suara)
-// Voice files: assets/voice/<key>_<index>.mp3 (scripts/gen_voice.mjs)
+// G arwah tanpa wajah · GW sing mbaurekso · J Joko kecil (arwah) · N narasi (tanpa suara)
+// Optional third item = acting direction for the voice (scared, whisper, sad, angry, cold, warm, crying, panic)
+// Voice files: assets/voice/<key>_<index>.mp3 + manifest.json (scripts/voice.mjs, voices locked in scripts/voices.lock.json)
 
 export const NAMES = {
   D: 'Cak Darmo', B: 'Prabo', T: 'Prabo', H: 'Pak Hadi', Y: 'Mas Yogi', S: 'Mbak Sari', P: 'Pak Gatot',
   SP: 'Pak Supri', MB: 'Mbah Ginah', RADIO: 'Radio', M: 'Perempuan', A: '???', SL: '???', YG: '???', SR: '???',
-  G: '???', GW: '???', N: '',
+  G: '???', GW: '???', J: 'Joko', N: '',
 };
-export const GHOSTS = ['M', 'A', 'SL', 'YG', 'SR', 'G', 'GW'];
+export const GHOSTS = ['M', 'A', 'SL', 'YG', 'SR', 'G', 'GW', 'J'];
 
 export const S = {
   // ---------------- PROLOG ----------------
@@ -19,6 +20,12 @@ export const S = {
     ['T', 'Namaku Prabo. Mahasiswa rantau dari Kediri. Kiriman dari rumah telat tiga bulan.'],
     ['T', 'Di grup loker kampus ada satu lowongan. Pegawai malam, Warung Sate Kulit Cak Darmo. Gaji harian, dapat makan.'],
     ['T', 'Tidak ada yang berkomentar di postingan itu. Tapi aku butuh uang.'],
+    ['T', 'Agustus kemarin aku sempat narik ojol. Sekarang nggak lagi. Aku... nggak terlalu ingat kenapa berhenti.', 'quiet'],
+  ],
+  n1_motor: [
+    ['T', 'Spakbor depan motorku penyok. Sejak kapan?', 'quiet'],
+    ['T', 'Ada jepit rambut kupu-kupu nyangkut di situ. Punya siapa ini?', 'scared'],
+    ['T', 'Aku nggak pernah nabrak apa-apa. Aku yakin.', 'nervous'],
   ],
 
   // ---------------- MALAM 1 · GANG KENARI ----------------
@@ -42,7 +49,8 @@ export const S = {
   ],
   hadi_served: [
     ['H', 'Wuenak. Kulit Cak Darmo iki gak onok tandinge sak Ngalam.'],
-    ['H', 'Ati-ati yo, Le. Gang iki nek wis jam telu, sepi.'],
+    ['H', 'Lho, Le. Rupamu kok koyok tau weruh. Agustus wingi, nang mulut gang kene...'],
+    ['H', 'Ah, mbuh. Mripatku wis tuwek.'],
   ],
   yogi_order: [
     ['Y', 'Malam, Mas! Habis narik, laper pol.'],
@@ -106,11 +114,20 @@ export const S = {
   ],
   hadi2_served: [['H', 'Aneh. Motore Yogi jare ditemokno nang Pasar Besar. Wonge gak onok.']],
   mita_order: [
-    ['M', 'Sate kulit...'],
-    ['M', 'Tanpa bumbu.'],
-    ['M', 'Kupu-kupuku... di mana?'],
+    ['M', 'Sate kulit...', 'whisper'],
+    ['M', 'Tanpa bumbu.', 'whisper'],
+    ['M', 'Kamu nggak berhenti, Bo. Malam itu kamu nggak berhenti.', 'crying'],
   ],
-  mita_gone: [['T', 'Dia sudah tidak ada. Bangkunya basah. Dingin.']],
+  mita_gone: [
+    ['T', 'Dia sudah tidak ada. Bangkunya basah. Dingin.', 'scared'],
+    ['T', 'Dia tahu namaku. Aku nggak pernah kenal dia. Kan?', 'nervous'],
+  ],
+  n2_flyer: [
+    ['N', 'DICARI SAKSI — TABRAK LARI, MULUT GANG KENARI, 14 AGUSTUS, ±02.30'],
+    ['N', 'Korban perempuan, 19 th. Pelaku: motor matic hitam, kabur ke arah Kayutangan.'],
+    ['T', 'Motor matic hitam. Motorku matic hitam.', 'scared'],
+    ['T', 'Banyak motor matic hitam di Malang. Banyak.', 'nervous'],
+  ],
   sari2_order: [
     ['S', 'Prabo. Tadi kamu ngomong sama siapa di meja belakang?'],
     ['S', 'Aku dari tadi nggak lihat siapa-siapa. Sate kulit, kacang, lontong.'],
@@ -171,9 +188,11 @@ export const S = {
     ['N', 'Slamet. Senin Pahing. Lunas.'],
     ['N', 'Yogi. Rabu Wage. Lunas.'],
     ['N', 'Sari. Kamis Pon. ...'],
-    ['N', 'Prabo. Jumat Kliwon. ...'],
+    ['N', 'Prabo. Jumat Kliwon. Utang: Mita. Nyawa diganti nyawa.'],
+    ['N', 'Di halaman belakang, tulisan lain: "Joko, anakku. Ngapuranen bapak."'],
     ['N', 'Catatan di pojok halaman: "Sing mangan, sing dienteni."'],
-    ['T', 'Yang makan, yang ditunggu. Dan Mbak Sari ada di daftar berikutnya.'],
+    ['T', 'Utang? Aku punya utang apa sama Mita?', 'scared'],
+    ['T', 'Dan Mbak Sari ada di daftar berikutnya.', 'scared'],
   ],
   n3_steps: [['T', 'Langkah kaki dari arah gang. Dia kembali.']],
   n3_caught: [
@@ -239,9 +258,11 @@ export const S = {
   ],
   n4_follow: [['T', 'Dia membawa bungkusan plastik. Bau anyir. Aku harus lihat.']],
   n4_ritual: [
-    ['D', 'Mbah, iki jatahe. Kulit seger.'],
-    ['GW', 'Kurang...'],
-    ['D', 'Sabar, Mbah. Jumat Kliwon. Bocah iku wis tak siapne.'],
+    ['D', 'Joko... anakku. Iki jatahmu. Kulit seger.', 'warm'],
+    ['GW', 'Kurang...', 'growl'],
+    ['D', 'Sabar, Le. Jumat Kliwon. Bocah sing nabrak arek wedok iku wis tak siapne.', 'cold'],
+    ['T', 'Anaknya? Makhluk itu... anaknya?', 'whisper'],
+    ['T', 'Dan... bocah yang nabrak siapa?', 'whisper'],
   ],
   n4_seen: [['T', 'Matanya. Merah. Dia melihatku.']],
   n4_back: [
@@ -290,13 +311,22 @@ export const S = {
   ],
   n5_freezer: [['D', 'Stok entek, Le. Jupuken nang freezer, nang gudang. Iki kuncine.']],
   n5_open: [
-    ['T', 'Kantong plastik. Baju. Helm hijau. Seragam perawat. KTP.'],
-    ['T', 'Mita Ayu Lestari.'],
+    ['T', 'Kantong plastik. Baju. Helm hijau. Seragam perawat. KTP.', 'scared'],
+    ['T', 'Mita Ayu Lestari.', 'whisper'],
+  ],
+  n5_helmet: [
+    ['T', 'Di dasar freezer ada helm. Kacanya retak. Ada darah kering.', 'scared'],
+    ['T', 'Stiker di belakangnya... stiker kampusku. Ini helmku.', 'panic'],
+    ['T', 'Agustus. Hujan. Aku ngebut ngejar orderan. Ada yang nyeberang. Bunyi... bunyi itu.', 'crying'],
+    ['T', 'Aku nggak berhenti.', 'crying'],
   ],
   n5_reveal: [
-    ['D', 'Wis weruh, Le?'],
+    ['D', 'Wis eling, Le?', 'cold'],
+    ['D', 'Mbengi iku ayas weruh kabeh. Kowe ngebut. Arek wedok iku mencelat. Kowe minggat.', 'cold'],
+    ['D', 'Ayas sing ngresiki. Ayas sing nyimpen helmmu. Ayas sing nulis lowongan iku. Kanggo kowe thok.', 'cold'],
     ['D', 'Warung iki laris telung puluh taun. Gak mergo bumbu.'],
-    ['D', 'Mbah sing nang makam njogo warung iki. Njaluk kulit. Saben sasi.'],
+    ['D', 'Sing nang makam iku Joko, anakku. Telung puluh taun kepungkur ayas golek pesugihan. Sing dadi tumbal... anakku dhewe.', 'sad'],
+    ['D', 'Saiki dheweke njaluk kulit. Saben sasi.', 'cold'],
     ['D', 'Tapi kulit sing dipangan, mesti nggoleki sing mangan.'],
     ['D', 'Arwahe gak nggoleki ayas. Nggoleki sopo sing nguntal kulite.'],
     ['B', 'Cak... iku kulit manusia?'],
@@ -319,8 +349,29 @@ export const S = {
   ok6: [['G', 'Matur suwun...']],
   bad6: [['G', 'DUDU IKU!']],
   n6_darmo: [
-    ['D', 'Kowe mbalekno kulite?! Bocah gendeng!'],
-    ['D', 'Mbah! Iki bocahe! Pangan!'],
+    ['D', 'Kowe mbalekno kulite?! Bocah gendeng!', 'angry'],
+    ['D', 'Joko! Iki bocahe! Sing nabrak Mita! Pangan!', 'angry'],
+  ],
+  n6_offer: [
+    ['D', 'Utowo...', 'cold'],
+    ['D', 'Gantenono ayas, Le. Dodolo sate. Golekno Joko kulit saben sasi.', 'cold'],
+    ['D', 'Joko gak bakal mangan kowe. Kowe gak bakal dipenjara. Gak onok sing ngerti.', 'warm'],
+  ],
+  n6_confess: [
+    ['B', 'Aku yang nabrak Mita.', 'crying'],
+    ['B', 'Aku ngebut. Aku takut. Aku pergi. Aku pura-pura lupa.', 'crying'],
+    ['B', 'Maaf. Maafkan aku, Mita.', 'crying'],
+    ['M', 'Akhirnya... kamu bilang.', 'whisper'],
+  ],
+  n6_joko: [
+    ['B', 'Joko!', 'panic'],
+    ['GW', 'Jo... ko...', 'growl'],
+    ['B', 'Itu namamu, kan? Bapakmu yang bikin kamu begini!', 'panic'],
+    ['D', 'Ojok, Le! Ojok dirungokno!', 'panic'],
+  ],
+  n6_accept: [
+    ['B', 'Aku... aku nggak mau dipenjara.', 'quiet'],
+    ['D', 'Pinter, Le.', 'warm'],
   ],
   n6_clean: [
     ['T', 'Makhluk itu menunduk. Tapi bukan ke arahku.'],
@@ -332,23 +383,55 @@ export const S = {
     ['T', 'Mereka datang untuk mengambilnya. Lari ke motor. Sekarang!'],
   ],
   n6_motor_fail: [['T', 'Tidak mau menyala. Tidak mau menyala!']],
-  end_clean: [
+  end_confess: [
     ['N', 'Subuh. Adzan terdengar dari kampung di seberang makam.'],
-    ['N', 'Polisi menemukan lapak itu pagi harinya. Lima kulit manusia, terlipat rapi di atas meja.'],
+    ['N', 'Lima sosok itu berjalan masuk ke kabut. Yang terakhir menoleh. Perempuan dengan tato kupu-kupu.'],
+    ['N', 'Pagi itu Prabo berjalan kaki ke Polsek Klojen dan menceritakan semuanya. Termasuk malam 14 Agustus.'],
+    ['T', 'Delapan tahun. Setiap malam di sel, aku masih mencium bau arang.', 'quiet'],
+    ['N', 'Setahun kemudian, warung sate kulit di Gang Kenari buka lagi.'],
+    ['N', 'Penjualnya seorang nenek. Ia menyapa setiap pemuda yang lewat.'],
+    ['MB', 'Le... golek kerjo? Mbah butuh pegawai. Putuku luwe.', 'whisper'],
+  ],
+  end_clean: [
+    ['N', 'Subuh. Polisi menemukan lapak itu pagi harinya. Lima kulit manusia, terlipat rapi di atas meja.'],
     ['N', 'Cak Darmo tidak pernah ditemukan. Hanya kulitnya, tergantung di dahan beringin.'],
-    ['T', 'Aku tidak pernah makan sate lagi.'],
+    ['T', 'Aku pulang ke Kediri. Aku pikir semuanya selesai.', 'quiet'],
+    ['N', 'Tiga bulan kemudian, pukul 02.30, ponsel Prabo bergetar. Nomor tidak dikenal.'],
+    ['M', 'Kamu masih belum bilang ke mereka, Bo.', 'whisper'],
+    ['N', 'Di pergelangan tangannya, pelan-pelan, muncul garis biru. Sayap kupu-kupu.'],
   ],
   end_scar: [
     ['N', 'Tiga bulan kemudian. Kediri.'],
-    ['T', 'Aku pulang. Aku pikir semuanya sudah selesai.'],
-    ['T', 'Tapi tiap malam, gambar baru muncul di kulitku. Garis biru. Bintik hitam. Bekas jahitan.'],
-    ['G', 'Kembalikan...'],
+    ['T', 'Aku lolos. Aku pikir semuanya sudah selesai.', 'quiet'],
+    ['T', 'Tapi tiap malam, gambar baru muncul di kulitku. Garis biru. Bintik hitam. Bekas jahitan.', 'scared'],
+    ['N', 'Ibunya mengetuk pintu kamar mandi. "Le, sejak kapan kowe tatoan?"'],
+    ['T', 'Kulitku bukan kulitku lagi.', 'whisper'],
+    ['G', 'Kembalikan...', 'whisper'],
   ],
   end_new: [
     ['N', 'Satu bulan kemudian. Gang Kenari, Malang.'],
     ['N', 'Poster baru di dinding: PRABO, dua puluh tahun, mahasiswa. Hilang.'],
-    ['D', 'Lho, iki pegawai anyar, ta? Ayo, Le, mlebu.'],
-    ['D', 'Iki jatahmu. Kulit spesial. Gak tak dol nang pelanggan.'],
+    ['D', 'Lho, iki pegawai anyar, ta? Ayo, Le, mlebu.', 'warm'],
+    ['D', 'Iki jatahmu. Kulit spesial. Gak tak dol nang pelanggan.', 'warm'],
+    ['N', 'Pegawai baru itu mengangkat tusukan pertama. Ada suara kecil dari dalam sate.'],
+    ['T', 'Jangan... dimakan...', 'whisper'],
+  ],
+  end_heir: [
+    ['N', 'Satu tahun kemudian. Gang Kenari, Malang.'],
+    ['N', 'Warung sate kulit itu masih buka. Penjualnya muda, pendiam, selalu memakai peci.'],
+    ['B', 'Lho, iki pegawai anyar, ta? Ayo, Mas, mlebu. Celuk aku Cak Prabo.', 'cold'],
+    ['B', 'Gampang kok. Siji wae: ojok mlebu gudang.', 'cold'],
+    ['N', 'Di bangku belakang, seorang nenek tersenyum. Ia membayar dengan bunga kamboja.'],
+    ['MB', 'Apik, Le. Saiki kowe sing nyekar.', 'whisper'],
+  ],
+  end_joko: [
+    ['N', 'Makhluk itu berhenti. Nama itu sudah tiga puluh tahun tidak dipanggil siapa pun.'],
+    ['GW', 'Ba... pak...', 'growl'],
+    ['N', 'Ia berbalik. Cak Darmo berteriak satu kali sebelum tanah di bawah beringin menutup.'],
+    ['N', 'Bulu-bulu hitam itu rontok seperti abu. Yang tersisa hanya anak laki-laki, sepuluh tahun, telanjang kaki.'],
+    ['J', 'Matur suwun, Mas. Aku wis oleh mulih.', 'warm'],
+    ['N', 'Prabo berjalan keluar makam saat langit mulai terang. Di gerbang, seorang nenek berdiri menunggu.'],
+    ['MB', 'Putuku... endi putuku, Le?', 'cold'],
   ],
 
   // ---------------- small reusable lines ----------------
@@ -372,13 +455,15 @@ export const PHONE = {
   after1_ate: [['+62 8xx', 'kulitku']],
   after2: [
     ['Mbak Sari', 'Prabo, kamu masih kerja di Cak Darmo?'],
-    ['Mbak Sari', 'Aku perlu ngomong. Soal Andik.'],
+    ['Mbak Sari', 'Aku perlu ngomong. Soal Andik. Dan soal 14 Agustus.'],
   ],
   after2_ate: [['+62 8xx', 'kembalikan kulitku'], ['+62 8xx', 'kembalikan']],
   after3: [
     ['Grup Kos Ijen', 'Rek, onok sing weruh Pak Slamet tukang parkir? Wis seminggu gak ketok.'],
     ['Mbak Sari', 'Aku lihat namaku di buku itu? Kirim fotonya.'],
-    ['Mbak Sari', 'Aku mau ke polisi besok pagi.'],
+    ['Mbak Sari', 'Prabo, aku harus jujur. Mita itu adikku.'],
+    ['Mbak Sari', 'Aku kerja dekat warung itu karena aku nyari siapa yang nabrak dia. Dan aku sudah tahu.'],
+    ['Mbak Sari', 'Besok pagi aku ke polisi. Kamu ikut, atau aku bawa namamu sendiri.'],
     ['Cak Darmo', 'Sesuk lapak pindah. Tak kirim lokasine.'],
   ],
   after3_ate: [['+62 8xx', 'kami menunggu di dalam kamu']],
@@ -387,6 +472,7 @@ export const PHONE = {
     ['Prabo', 'Mbak?'],
     ['Mbak Sari', 'kulitku'],
   ],
+  after4_photo: [['+62 8xx', '[foto]'], ['+62 8xx', 'noleh']],
   after5: [
     ['Ibu', 'Le, kok gak iso ditelpon? Ibu ngimpi elek.'],
     ['Cak Darmo', 'Jumat Kliwon. Nang makam. Ojok telat, Le.'],
@@ -397,3 +483,10 @@ export const TIPS = {
   marked: 'Kulit bertanda tidak boleh disajikan. Buang ke TEMPAT SAMPAH.',
   lamp: 'Petromaks meredup. Pompa supaya tetap terang.',
 };
+
+// hash of who + text: a voice clip is only played if it was recorded for exactly this line (FNV-1a)
+export function lineHash(who, text) {
+  let h = 0x811c9dc5; const s = who + '|' + text;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16);
+}

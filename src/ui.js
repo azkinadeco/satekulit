@@ -71,7 +71,8 @@ export class UI {
       const d = document.createElement('div');
       d.className = 'msg' + (from === 'Prabo' ? ' me' : '') + (from.startsWith('+62') ? ' creep' : '');
       const s = document.createElement('small'); s.textContent = from; d.appendChild(s);
-      d.appendChild(document.createTextNode(text));
+      if (text && text.img) { const im = document.createElement('img'); im.src = text.img; im.className = 'ph-img'; d.appendChild(im); }
+      else d.appendChild(document.createTextNode(text));
       box.appendChild(d); box.scrollTop = box.scrollHeight;
     }
     await new Promise(r => $('ph-close').onclick = (e) => { e.stopPropagation(); r(); });

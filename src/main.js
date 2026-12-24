@@ -6,10 +6,12 @@ import { Audio } from './audio.js';
 import { UI } from './ui.js';
 import { Cook, plateMesh } from './cook.js';
 import { FX } from './fx.js';
-import { S, NAMES, GHOSTS } from './script.js';
+import { S, NAMES, GHOSTS, lineHash } from './script.js';
 import { tex } from './tex.js';
-import { runNight, NIGHTS } from './story.js';
+import { runNight, NIGHTS, ENDINGS } from './story.js';
 import { Post } from './post.js';
+import { Scares, dressGhost, twitch } from './scare.js';
+import { nightEnv, setWet } from './pbr.js';
 import { buildSky, buildGangExtras, buildMakam } from './env.js';
 import { makePocong, hopPocong } from './npc.js';
 
@@ -35,7 +37,8 @@ class Game {
     this.dynScale = 1; this.ftAvg = 16;
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2(0x0a0d16, 0.045);
-    this.moon = new THREE.DirectionalLight(0x8fa6d8, 0.9); this.moon.position.set(-20, 30, -10); this.scene.add(this.moon);
+    this.moon = new THREE.DirectionalLight(0x8fa6d8, 0.9); this.moon.position.set(-20, 30, -10); this.scene.add(this.moon, this.moon.target);
+    { const sc = this.moon.shadow; sc.mapSize.set(2048, 2048); sc.bias = -0.0008; sc.normalBias = 0.02; Object.assign(sc.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 80 }); }
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.04, 80);
     this.camera.rotation.order = 'YXZ';
     this.scene.add(this.camera);
@@ -51,11 +54,17 @@ class Game {
     buildGangExtras(this.W); buildMakam(this.W); buildSky(this.scene);
     this.setupShadows();
     this.pocong = makePocong(); this.pocong.visible = false; this.scene.add(this.pocong);
+    nightEnv(this.renderer, this.scene);
+    this.scares = new Scares(this);
+    this.photoDouble = makeHuman({ shirt: '#2a3a2a', pants: '#22252a', skin: '#c08a64', hair: '#120c0a', seed: 2 }); this.photoDouble.g.visible = false; this.scene.add(this.photoDouble.g);
+    this.ghostRig = makeHuman({ shirt: '#d8d6cc', pants: '#cfcac0', skin: '#d9d4cc', long: true, seed: 66 }); dressGhost(this.ghostRig, 'mita', { hair: true, cover: 0.35, hairLen: 0.8, hairN: 90, robe: true });
+    poseStand(this.ghostRig, 0, 0); this.ghostRig.arms.forEach(a => (a.ap.rotation.x = 0.05)); this.ghostRig.g.visible = false; this.scene.add(this.ghostRig.g);
     this.env = 'gang'; this.pressure = 1;
     this.audio = new Audio(); this.audio.voiceOn = settings.voice;
     this.ui = new UI();
     this.cook = new Cook(this);
     this.fx = new FX(this.scene, this.camera);
+    { const sr = this.fx.setRain.bind(this.fx); this.fx.setRain = (on) => { sr(on); setWet(this.scene, on); }; }
     this.ray = new THREE.Raycaster(); this.ray.far = 2.4;
     this.p = { x: -1.2, z: 1.6, yaw: 0, pitch: -0.15, bob: 0, eye: 1.6, lock: true, lookLock: false };
     this.input = { mx: 0, mz: 0, keys: {} };
@@ -71,6 +80,7 @@ class Game {
     this.last = performance.now();
     this.renderer.setAnimationLoop(() => this.frame());
     window.__game = this;
+    fetch('assets/voice/manifest.json').then(r => r.json()).then(m => (this.voiceMan = m)).catch(() => (this.voiceMan = {}));
   }
 
   resize() {
@@ -81,7 +91,7 @@ class Game {
     this.renderer.setSize(w, h, false);
     if (this.post) { this.post.enabled = settings.quality !== 'low'; this.post.setSize(Math.round(w * dpr), Math.round(h * dpr)); }
     if (this.bulbSpot) this.bulbSpot.castShadow = settings.quality === 'high';
-    this.camera.aspect = w / h; this.camera.fov = w < h ? 78 : 66; this.camera.updateProjectionMatrix();
+    this.camera.aspect = w / h; this.camera.fov = this.baseFov = w < h ? 78 : 66; this.camera.updateProjectionMatrix();
   }
 
   setupShadows() {
@@ -96,7 +106,7 @@ class Game {
   }
   // switch between the alley (gang) and the roadside by the cemetery (makam)
   setEnv(env) {
-    this.env = env; const W = this.W, R = W.refs;
+    this.env = env; const W = this.W, R = W.refs; this.torch(false);
     W.gang.visible = env === 'gang'; W.makam.visible = env === 'makam';
     for (const c of W.colliders) if (c.env) c.on = c.env === env && c.tag !== 'door' ? true : (c.env === env);
     R.doorCol.on = env === 'gang' && !this.doorOpen;
@@ -150,6 +160,7 @@ class Game {
 
   makeFigure() {
     const rig = makeHuman({ flayed: true, thin: true, long_arms: true, scale: 1.12, seed: 13 });
+    dressGhost(rig, 'flayed', { hair: true, cover: 0.3, hairN: 40 });
     rig.g.visible = false; this.scene.add(rig.g);
     this.figure = { rig, on: false };
   }
@@ -162,6 +173,7 @@ class Game {
   spawn(def, seatId) {
     const seat = this.W.seats.find(s => s.id === seatId);
     const rig = makeHuman(def.look);
+    if (def.horror) dressGhost(rig, def.horror, { hair: !!def.look.long, cover: 0.35, seed: def.look.seed, robe: !!def.robe });
     this.scene.add(rig.g);
     const cz = seat.id[0] === 'A' ? 2.6 : 5.9;
     const path = seat.x < 1.5 ? [[0.6, -30], [0.6, seat.z], [seat.x, seat.z]] : [[0.6, -30], [0.6, cz - 1.25], [2.35, cz - 1.25], [seat.x, seat.z]];
@@ -255,6 +267,7 @@ class Game {
         if (c.def.watch) { const h = c.rig.neck; const a = Math.atan2(this.p.x - g.position.x, this.p.z - g.position.z) - g.rotation.y; h.rotation.y = THREE.MathUtils.clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1.2, 1.2); }
       }
       if (c.def.flayedGhost) { c.rig.g.position.y = Math.sin(c.rig.t * 1.3) * 0.01; }
+      if (c.rig.ghostKind && c.state !== 'walk' && c.state !== 'leave') twitch(c.rig, c.rig.t, 0.8);
     }
     // darmo
     const d = this.darmo;
@@ -366,7 +379,7 @@ class Game {
       if (opts.look) this.lookTarget = opts.look;
       const style = who === 'T' ? 'thought' : who === 'N' ? 'narr' : GHOSTS.includes(who) ? 'ghost' : '';
       const fx = GHOSTS.includes(who) ? 'ghost' : who === 'RADIO' ? 'radio' : null;
-      if (who !== 'N') this.audio.voice(`assets/voice/${key}_${i}.mp3`, fx);
+      const vu = this.voiceUrl(key, i); if (vu) this.audio.voice(vu, fx);
       if (fx === 'ghost') this.audio.whisper(1.2);
       await this.ui.line(NAMES[who] || '', text, style);
       this.audio.stopVoice();
@@ -375,6 +388,12 @@ class Game {
     this.lookTarget = null;
     this.p.lock = opts.keepLock ? true : prevLock;
   }
+  // a clip plays only if it was recorded for exactly this line with the character's locked voice
+  voiceUrl(key, i) {
+    const l = S[key]?.[i]; if (!l || l[0] === 'N' || !this.voiceMan) return null;
+    const m = this.voiceMan[`${key}_${i}`];
+    return m && m.ok && m.h === lineHash(l[0], l[1]) ? `assets/voice/${key}_${i}.mp3` : null;
+  }
   // non-blocking subtitles (radio, whispers)
   async caption(key) {
     const lines = S[key]; if (!lines) return;
@@ -382,7 +401,7 @@ class Game {
       const [who, text] = lines[i];
       const fx = who === 'RADIO' ? 'radio' : GHOSTS.includes(who) ? 'ghost' : null;
       if (fx === 'radio') this.audio.set(this.audio.radioBed, 0.035, 0.1);
-      const dur = await this.audio.voice(`assets/voice/${key}_${i}.mp3`, fx);
+      const vu = this.voiceUrl(key, i); const dur = vu ? await this.audio.voice(vu, fx) : 0;
       await this.ui.caption((NAMES[who] ? NAMES[who] + ': ' : '') + text, Math.max(2200, dur * 1000 + 300));
     }
     this.audio.set(this.audio.radioBed, 0, 0.3);
@@ -393,6 +412,10 @@ class Game {
   pocongShow(pos, move = false) { const p = this.pocong; p.visible = true; p.position.copy(pos); p.rotation.y = Math.atan2(this.p.x - pos.x, this.p.z - pos.z); this.pocongMove = move; if (move) p.rotation.y = Math.PI / 2; }
   pocongHide() { this.pocong.visible = false; this.pocongMove = false; }
   scare(kind = 'flayed', ms = 900) {
+    const face = { skin: 'mita', flayed: 'flayed', pocong: 'pocong', gw: 'gw', mita: 'mita', kunti: 'kunti', darmo: 'darmo' }[kind] || 'flayed';
+    return this.scares.jump(face, Math.max(ms, 1000));
+  }
+  oldScare(kind = 'flayed', ms = 900) {
     const g = new THREE.Group();
     if (kind === 'skin') { const s = makeSkinSheet('kupu', 5); s.scale.setScalar(0.9); s.position.set(0, -0.35, 0); g.add(s); }
     else if (kind === 'pocong') { const pc = makePocong(); pc.position.set(0, -1.72, 0.05); g.add(pc); }
@@ -405,13 +428,16 @@ class Game {
   }
   flicker(sec) { this.flickerT = Math.max(this.flickerT, sec); }
   setBlackout(on) { this.blackout = on; }
-  torch(on) { this.torchL.intensity = on ? 45 : 0; }
+  torch(on) { this.torchL.intensity = on ? 16 : 0; }
   lookAtPoint(v) { this.lookTarget = v; }
   teleport(x, z, yaw, pitch = -0.1, eye = 1.6) { const p = this.p; p.x = x; p.z = z; p.yaw = yaw; p.pitch = pitch; p.eye = eye; }
   objective(t) { this.ui.objective(t); }
   setClock(min) { const m = Math.floor(min) % 1440, h = Math.floor(m / 60), mm = m % 60; this.ui.clock(String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0')); }
   eatCount() { return this.state.ate.filter(Boolean).length; }
-  save(night) { store.set({ night, ate: this.state.ate, money: this.state.money }); }
+  save(night) { store.set({ night, ate: this.state.ate, money: this.state.money, clues: this.state.clues || [], flags: this.state.flags || {} }); }
+  endingsGot() { try { return JSON.parse(localStorage.getItem('satekulit_endings') || '[]'); } catch (e) { return []; } }
+  gotEnding(id) { const g = this.endingsGot(); if (!g.includes(id)) { g.push(id); try { localStorage.setItem('satekulit_endings', JSON.stringify(g)); } catch (e) { } } }
+  clue(id) { const c = this.state.clues || (this.state.clues = []); if (c.includes(id)) return false; c.push(id); this.ui.toast('Petunjuk ditemukan (' + c.length + '/4)', 2600); this.audio.sting(0.3); return true; }
 
   // ---------------- input ----------------
   bindInput() {
@@ -465,14 +491,22 @@ class Game {
   bindMenus() {
     const show = (id, on) => $(id).classList.toggle('on', on);
     const sv = store.get();
-    if (sv && sv.night > 1 && sv.night <= 5) { const b = $('btn-cont'); b.hidden = false; b.textContent = 'Lanjutkan (Malam ' + sv.night + ')'; }
-    $('btn-new').onclick = () => { this.audio.unlock(); this.state = { night: 1, ate: [false, false, false, false], money: 0 }; this.startNight(0); };
-    $('btn-cont').onclick = () => { this.audio.unlock(); const s = store.get(); this.state = { night: s.night, ate: s.ate, money: s.money || 0 }; this.startNight(s.night); };
+    if (sv && sv.night > 1 && sv.night <= 6) { $('btn-cont').hidden = false; $('cont-pr').textContent = 'Malam ' + sv.night; }
+    const got = this.endingsGot(); $('end-pr').textContent = got.length + '/' + ENDINGS.length;
+    $('btn-end').onclick = () => {
+      const g = this.endingsGot();
+      $('end-list').innerHTML = ENDINGS.map((e, i) => g.includes(e.id)
+        ? `<li class="got"><b>${['I', 'II', 'III', 'IV', 'V', 'VI'][i]}</b><div><h3>${e.title}</h3><p>${e.desc}</p></div></li>`
+        : `<li><b>${['I', 'II', 'III', 'IV', 'V', 'VI'][i]}</b><div><h3>? ? ?</h3><p>Petunjuk: ${e.hint}</p></div></li>`).join('');
+      show('endings', true);
+    };
+    $('btn-new').onclick = () => { this.audio.unlock(); this.state = { night: 1, ate: [false, false, false, false, false], money: 0, clues: [], flags: {} }; this.startNight(0); };
+    $('btn-cont').onclick = () => { this.audio.unlock(); const s = store.get(); this.state = { night: s.night, ate: s.ate, money: s.money || 0, clues: s.clues || [], flags: s.flags || {} }; this.startNight(s.night); };
     $('btn-how').onclick = () => show('how', true);
     let setFrom = 'title';
     $('btn-set').onclick = () => { setFrom = 'title'; show('settings', true); };
     $('btn-set2').onclick = () => { setFrom = 'pause'; show('pause', false); show('settings', true); };
-    document.querySelectorAll('.back').forEach(b => b.onclick = () => { show('how', false); show('settings', false); if (setFrom === 'pause' && this.paused) show('pause', true); });
+    document.querySelectorAll('.back').forEach(b => b.onclick = () => { show('how', false); show('settings', false); show('endings', false); if (setFrom === 'pause' && this.paused) show('pause', true); });
     const sens = $('set-sens'), res = $('set-q'), voice = $('set-voice'), big = $('set-big'), fx = $('set-fx');
     sens.value = settings.sens; res.value = settings.quality; voice.checked = settings.voice; big.checked = settings.big; fx.checked = settings.fx;
     const apply = () => {
@@ -503,6 +537,7 @@ class Game {
     this.doorLabel = this.freezerLabel = this.motorLabel = this.coolerLabel = this.coolerAct = null; this.ledgerOn = false; this.coolerLocked = false;
     this.fx.setRain(false); this.audio.set(this.audio.rainGain, 0); this.audio.set(this.audio.drone, 0);
     this.blackout = false; this.flickerT = 0; this.torch(false); this.runSpeed = 0; this.figureNear = 0;
+    this.hideFigure(); this.ghostRig.g.visible = false; this.scares.behindArm = null; this.scares.peri = null;
     this.fear = 0; this.lampOn = false; this.pressure = 1; this.lampDecay = 0.03; this.pocong.visible = false; this.pocongMove = false;
     this.W.refs.kunti.g.visible = false; this.W.refs.genderuwo.visible = false;
     this.setEnv('gang');
@@ -526,7 +561,19 @@ class Game {
     if (this.paused) dt = 0;
     this.time += dt;
     this.step(dt);
+    this.scares.update(dt);
     const u = this.post.mFinal.uniforms;
+    // depth of field: focus on who is talking, otherwise everything sharp
+    const lt = this.lookTarget;
+    if (lt && settings.quality === 'high') {
+      const tp = lt.isVector3 ? lt : lt.getWorldPosition(new THREE.Vector3());
+      u.focus.value = tp.distanceTo(this.camera.getWorldPosition(new THREE.Vector3()));
+      u.dof.value = Math.min(0.75, u.dof.value + dt * 2);
+    } else u.dof.value = Math.max(0, u.dof.value - dt * 2);
+    this.post.ao = settings.quality === 'high' && this.dynScale > 0.7;
+    // moonlight shadows follow the player (high quality only)
+    this.moon.castShadow = settings.quality === 'high';
+    if (this.moon.castShadow) { const px = this.inGame ? this.p.x : 0, pz = this.inGame ? this.p.z : -4; this.moon.position.set(px - 14, 26, pz - 8); this.moon.target.position.set(px, 0, pz); }
     u.fear.value = Math.max(0, this.shake) + (this.fear || 0);
     u.grain.value = settings.fx ? 0.06 : 0.02; u.ca.value = settings.fx ? 0.0025 : 0;
     this.post.render(this.scene, this.camera, this.time);
@@ -541,10 +588,23 @@ class Game {
   step(dt) {
     const p = this.p, cam = this.camera, R = this.W.refs;
     if (!this.inGame) {
-      // title: slow drift past the tent
-      const t = this.time * 0.08;
-      cam.position.set(-0.4 + Math.sin(t) * 0.8, 1.5, -5.5 + Math.cos(t * 0.7) * 0.6);
-      cam.lookAt(-0.6, 1.1, 2.5);
+      // title: cinematic shots that cut every 9 s
+      const SH = [
+        [[-0.3, 1.45, -6.5], [0.2, 1.35, -4.2], [-0.8, 1.1, 2.0]],       // walk up the alley to the tent
+        [[-2.3, 1.45, 1.6], [-2.0, 1.4, 1.2], [-1.6, 1.0, 0.5]],        // over the grill, smoke & embers
+        [[1.6, 1.25, 4.6], [1.2, 1.3, 4.0], [0.3, 1.4, -16]],           // from the tables, out to the dark alley
+        [[0.9, 1.7, -1.5], [0.6, 1.6, -2.2], [-2.6, 1.3, 7.6]],         // toward the storeroom door
+      ];
+      const T = this.time, n = Math.floor(T / 9) % SH.length, f = (T % 9) / 9, sh = SH[n];
+      const e = f * f * (3 - 2 * f);
+      cam.position.set(sh[0][0] + (sh[1][0] - sh[0][0]) * e, sh[0][1] + (sh[1][1] - sh[0][1]) * e, sh[0][2] + (sh[1][2] - sh[0][2]) * e);
+      cam.lookAt(sh[2][0], sh[2][1], sh[2][2]);
+      if (n !== this._shot) { this._shot = n; this.ui.fade(1, 10); setTimeout(() => !this.inGame && this.ui.fade(0, 900), 60);
+        // the figure only shows up in the alley shot, and not every time
+        if (n === 2 && Math.random() < 0.6) this.showFigure(new THREE.Vector3(0.4, 0, -13), 0); else if (this.figure.on && !this.inGame) { this.figure.on = false; this.figure.rig.g.visible = false; }
+        if (!this.darmoTitle) { this.darmoTitle = true; this.darmoAt(-0.25, 1.95, -Math.PI * 0.6); }
+      }
+      if (Math.random() < 0.02) this.fx.smoke && this.fx.smoke(new THREE.Vector3(-1.65 + (Math.random() - 0.5) * 0.6, 1.15, 0.5));
     } else {
       // movement
       let mx = this.input.mx, mz = this.input.mz; const k = this.input.keys;
@@ -595,6 +655,7 @@ class Game {
     R.bulbShaft.material.opacity = 0.05 * bulbI;
     if (this.env === 'makam') { for (const m of R.mist) { m.position.x += m.userData.v * dt; if (m.position.x > 4) m.position.x = -20; } }
     if (this.pocong.visible) hopPocong(this.pocong, dt, this.pocongMove ? 1 : 0);
+    if (this.figure.on) twitch(this.figure.rig, this.time, 1);
     // storeroom bulb: on only while its door is open, sputters
     R.gLight.intensity = this.doorOpen && !this.blackout ? (Math.random() < 0.04 ? 0.4 : 3.2) : 0;
     R.gBulb.material.color.setScalar(R.gLight.intensity > 1 ? 1 : 0.3);

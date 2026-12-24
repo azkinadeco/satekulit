@@ -4,9 +4,18 @@
 import * as THREE from 'three';
 import { PHONE, TIPS, GHOSTS } from './script.js';
 import { plateMesh } from './cook.js';
+import { tex } from './tex.js';
 import { makeHuman, poseStand } from './npc.js';
 
 
+export const ENDINGS = [
+  { id: 'pengakuan', title: 'Pengakuan', desc: 'Kamu mengakui malam 14 Agustus. Mereka pergi dengan tenang. Tapi warungnya buka lagi.', hint: 'Temukan kebenaran tentang dirimu, lalu jangan lari darinya.' },
+  { id: 'kembali', title: 'Kulit Kembali', desc: 'Kamu tidak pernah menelan jatah. Tapi kamu tidak pernah bilang yang sebenarnya.', hint: 'Jangan makan satu pun jatah.' },
+  { id: 'bekas', title: 'Bekas', desc: 'Kamu lolos dengan motor. Yang kamu telan tetap tinggal di kulitmu.', hint: 'Makan sedikit, lalu lari.' },
+  { id: 'baru', title: 'Kulit Baru', desc: 'Kamu terlalu sering makan jatah. Sekarang kamu jatahnya.', hint: 'Makan terlalu banyak.' },
+  { id: 'penerus', title: 'Penerus', desc: 'Kamu menerima tawaran Cak Darmo. Warung itu sekarang milikmu.', hint: 'Dengarkan tawaran Cak Darmo sampai habis.' },
+  { id: 'joko', title: 'Putu', desc: 'Kamu memanggil nama yang sudah tiga puluh tahun dilupakan.', hint: 'Ikuti Cak Darmo ke makam, dan baca buku kasnya sampai halaman terakhir.' },
+];
 export const NIGHTS = ['', 'Malam Pertama', 'Malam Kedua', 'Malam Ketiga', 'Malam Keempat', 'Malam Kelima', 'Malam Jumat Kliwon'];
 const PLACE = ['', 'Gang Kenari, Kayutangan', 'Gang Kenari, Kayutangan', 'Gang Kenari, Kayutangan', 'Jalan Makam Kalisari', 'Gang Kenari, Kayutangan', 'Jalan Makam Kalisari'];
 
@@ -47,6 +56,7 @@ export async function runNight(G, start, alive) {
     G.ui.show(true);
     G.audio.set(G.audio.ambGain, 0.05); G.audio.set(G.audio.cricketGain, n >= 4 ? 0.01 : 0.035);
     await A(G.ui.fade(0, 1200));
+    scareDirector(K, n);
     const fn = [null, night1, night2, night3, night4, night5, night6][n];
     const done = await fn(K);
     if (done === 'ended') return;
@@ -60,7 +70,7 @@ async function cardLines(K, key, lines) {
   const { S, NAMES } = await import('./script.js');
   for (let i = 0; i < S[key].length; i++) {
     const [who, text] = S[key][i];
-    if (who !== 'N') G.audio.voice(`assets/voice/${key}_${i}.mp3`, GHOSTS.includes(who) ? 'ghost' : null);
+    { const vu = G.voiceUrl(key, i); if (vu) G.audio.voice(vu, GHOSTS.includes(who) ? 'ghost' : null); }
     const name = who === 'N' ? '' : `<small style="color:#ffb347;display:block;font-size:15px">${NAMES[who]}</small>`;
     const style = who === 'T' ? 'font-style:italic;color:#bcd0e6' : GHOSTS.includes(who) ? 'color:#ff8a7a' : '';
     await A(G.card(`${name}<span style="${style}">${esc(text)}</span>`));
@@ -138,7 +148,27 @@ async function phone(K, n) {
   G.ui.show(false);
   const msgs = [...PHONE['after' + n]];
   if (G.state.ate[n - 1] && PHONE['after' + n + '_ate']) msgs.push(...PHONE['after' + n + '_ate']);
+  if (n === 4) { try { const url = G.scares.photoBehind(G.ghostRig); msgs.push(['+62 8xx', { img: url }], ['+62 8xx', 'noleh']); } catch (e) { } }
   await A(G.ui.phone(msgs, ['', '03:41', '03:52', '04:07', '04:20', '04:33'][n]));
+}
+
+// unexpected scares sprinkled over every night (random timing so a replay is never the same)
+function scareDirector(K, n) {
+  const { G } = K;
+  if (n === 1) return;
+  const free = () => K.alive() && G.inGame && !G.p.lock && !G.ui.busy && !G.blackout;
+  let next = G.time + 40 + Math.random() * 40, count = 0;
+  const off = G.on('tick', () => {
+    if (!K.alive()) return off();
+    if (G.time < next || !free()) return;
+    next = G.time + 55 + Math.random() * 60; count++;
+    const r = Math.random();
+    const kind = ['mita', 'mita', 'flayed', 'flayed', 'pocong', 'flayed', 'mita'][n] || 'mita';
+    if (r < 0.35) { G.flicker(0.5); setTimeout(() => K.alive() && G.scares.subliminal(kind, 80), 250); }
+    else if (r < 0.7 && G.env === 'gang') { G.scares.peripheral(G.ghostRig, 3.5 + Math.random() * 2); }
+    else if (count > 1 && n >= 3) { G.scares.behind(G.ghostRig, kind); }
+    else { G.audio.whisper(1.2); G.flicker(0.8); }
+  });
 }
 
 function hauntFrom(K, delay) {
@@ -175,6 +205,9 @@ async function night1(K) {
   }
   G.objective('');
   await A(G.talk('n1_andik', { look: G.darmo.rig.head }));
+  // optional clue: your own motorbike at the mouth of the alley
+  G.motorLabel = () => (G.state.clues || []).includes('jepit') ? null : 'Periksa motormu';
+  const offMotor = G.on('motor', async () => { if ((G.state.clues || []).includes('jepit') || G.ui.busy) return; G.clue('jepit'); G.audio.sting(0.5); await G.talk('n1_motor'); });
   G.darmoWalk([[-0.3, 4.2], [-2.4, 6.6]]).then(() => { G.darmoAt(-2.7, 6.9, Math.PI * 0.8, 'sit'); G.darmo.rig.g.position.y = 0; });
   // cat hisses at the cooler once
   let catDone = false;
@@ -185,6 +218,7 @@ async function night1(K) {
     { def: { name: 'Mbak Sari', look: LOOK.sari, sauce: 'kecap', side: 'lontong', order: 'sari_order', served: 'sari_served' }, seat: 'A2', delay: 8 },
   ], 3);
   G.setClock(2 * 60 + 58);
+  G.motorLabel = null;
   await eatScene(K, 1, 'n1_close', 'n1_eat', 'n1_toss', 'jahitan');
   await phone(K, 1);
 }
@@ -221,7 +255,15 @@ async function night2(K) {
     G.leave(c);
   });
   hauntFrom(K, 25);
-  // the woman at the back table vanishes when you look away
+  // optional clue: a "witness wanted" flyer on the alley wall
+  if (!G._flyer) {
+    G._flyer = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.68), new THREE.MeshStandardMaterial({ map: tex('sign', { lines: [['DICARI SAKSI', 15], ['TABRAK LARI', 12], ['GANG KENARI', 10], ['14 AGUSTUS', 10], ['motor matic hitam', 8]], bg: '#efe9d8', fg: '#9a1010' }), roughness: 0.8 }));
+    G._flyer.position.set(3.36, 1.5, -7.2); G._flyer.rotation.y = -Math.PI / 2; G.scene.add(G._flyer);
+    G.W.addInteract(G._flyer, { label: () => G._flyer.visible && !(G.state.clues || []).includes('saksi') ? 'Baca selebaran' : null, act: async () => { if (G.ui.busy) return; G.clue('saksi'); await G.talk('n2_flyer', { look: G._flyer.position.clone() }); } });
+  }
+  G._flyer.visible = true;
+  // behind you: once you've seen her table empty, she is at your back
+  G.once('mitaGone').then(() => { if (K.alive()) G.scares.behind(G.ghostRig, 'mita'); });
   const mitaWatch = async (c) => {
     await c.ordered;
     let away = 0;
@@ -232,7 +274,7 @@ async function night2(K) {
     (async () => {
       await G.until(() => Math.hypot(G.p.x - 2.0, G.p.z - 6.2) < 1.8);
       await G.talk('mita_gone', { look: wet.position.clone() });
-      G.scene.remove(wet);
+      G.scene.remove(wet); G.emit('mitaGone');
     })();
   };
   await serveRound(K, [
@@ -292,6 +334,8 @@ async function night3(K) {
   const readP = G.once('ledger').then(async () => {
     read = true; reading = true; G.ledgerOn = false; G.audio.sting(0.8);
     await G.talk('n3_ledger', { look: G.W.refs.ledger.position.clone() });
+    G.clue('buku'); G.state.flags = G.state.flags || {}; G.state.flags.joko = true;
+    setTimeout(() => K.alive() && G.scares.subliminal('flayed', 90), 1500);
     G.audio.heartbeat(5);
     await G.talk('n3_steps');
     G.objective('Keluar dari gudang. Sekarang!'); reading = false;
@@ -302,7 +346,7 @@ async function night3(K) {
   G.objective('');
   if (inside) {
     G.darmoAt(-1.9, 8.1, 0); G.audio.door();
-    G.p.lock = true; await A(G.talk('n3_caught', { look: G.darmo.rig.head })); G.audio.sting(1);
+    G.p.lock = true; await A(G.scare('darmo', 1000)); await A(G.talk('n3_caught', { look: G.darmo.rig.head })); G.audio.sting(1);
     await A(G.ui.fade(1, 500)); G.teleport(-1.2, 1.55, 0); G.setDoor(false); G.darmoAt(-0.25, 1.95, -Math.PI * 0.6); await A(G.ui.fade(0, 500));
     G.p.lock = false;
   } else {
@@ -382,7 +426,7 @@ async function night4(K) {
   const ritual = G.until(() => Math.hypot(G.p.x + 9.6, G.p.z - 3.2) < 5.5).then(() => 'near');
   const res = await A(Promise.race([ritual, G.wait(75).then(() => 'timeout')]));
   if (res === 'near') {
-    followed = true;
+    followed = true; G.state.flags = G.state.flags || {}; G.state.flags.followed = true;
     const gw = G.W.refs.genderuwo; gw.visible = true;
     G.p.lock = true; G.audio.set(G.audio.drone, 0.06, 0.5);
     G.audio.incense && G.audio.incense();
@@ -468,6 +512,8 @@ async function night5(K) {
   G.setFreezer(true); G.audio.door(); G.flicker(2);
   G.p.lock = true;
   await A(G.talk('n5_open', { look: G.W.refs.freezer.position.clone().add(new THREE.Vector3(0, 0.5, 0)) }));
+  G.clue('helm'); G.flicker(1.5); G.audio.heartbeat(5);
+  await A(G.talk('n5_helmet', { look: G.W.refs.freezer.position.clone().add(new THREE.Vector3(0, 0.3, 0)) }));
   G.showSkins(true);
   G.audio.set(G.audio.drone, 0.05, 1);
   G.p.lock = false; G.objective('');
@@ -536,15 +582,46 @@ async function night6(K) {
   G.p.lock = true;
   G.audio.sting(1); G.audio.set(G.audio.drone, 0.07, 0.5);
   await A(G.talk('n6_darmo', { look: G.darmo.rig.head }));
-  const eaten = G.eatCount();
+  await A(G.talk('n6_offer', { look: G.darmo.rig.head }));
+  const eaten = G.eatCount(), clues = (G.state.clues || []).length, fl = G.state.flags || {};
+  const opts = [], ids = [];
+  if (clues >= 3) { opts.push('Akui: "Aku yang menabrak Mita."'); ids.push('confess'); }
+  if (fl.joko && fl.followed) { opts.push('Panggil namanya: "Joko!"'); ids.push('joko'); }
+  opts.push('Terima tawaran Cak Darmo'); ids.push('accept');
+  opts.push('Lari'); ids.push('run');
+  const pick = ids[await A(G.choice(opts))];
+  const gwHead = new THREE.Vector3(0.6, 3, -6.5);
+  if (pick === 'confess') {
+    await A(G.talk('n6_confess', { look: gwHead }));
+    if (eaten <= 1) {
+      G.audio.scare(); G.setBlackout(true); await A(G.wait(2.4));
+      G.darmoHide(); gw.visible = false; G.setBlackout(false);
+      await A(G.ui.fade(1, 1500)); G.ui.show(false);
+      await cardLines(K, 'end_confess');
+      return finish(K, 'Akhir', 'Pengakuan', ENDINGS[0].desc, 'pengakuan');
+    }
+  } else if (pick === 'joko') {
+    await A(G.talk('n6_joko', { look: gwHead }));
+    G.audio.sfx('scream_gw', 1, 0.4); G.shake = 1; G.setBlackout(true); await A(G.wait(2));
+    G.darmoHide(); gw.visible = false; G.setBlackout(false);
+    await A(G.ui.fade(1, 1500)); G.ui.show(false);
+    await cardLines(K, 'end_joko');
+    return finish(K, 'Akhir', 'Putu', ENDINGS[5].desc, 'joko');
+  } else if (pick === 'accept') {
+    await A(G.talk('n6_accept', { look: G.darmo.rig.head }));
+    await A(G.scare('darmo', 1000));
+    await A(G.ui.fade(1, 1500)); G.ui.show(false);
+    await cardLines(K, 'end_heir');
+    return finish(K, 'Akhir', 'Penerus', ENDINGS[4].desc, 'penerus');
+  }
   if (eaten === 0) {
-    await A(G.talk('n6_clean', { look: new THREE.Vector3(0.6, 3, -6.5) }));
+    await A(G.talk('n6_clean', { look: gwHead }));
     G.audio.scare(); G.setBlackout(true); await A(G.wait(2.4));
     G.darmoHide(); gw.visible = false; G.setBlackout(false);
     await A(G.ui.fade(1, 1500));
     G.ui.show(false);
     await cardLines(K, 'end_clean');
-    return finish(K, 'Akhir I', 'Kulit Kembali', 'Kamu tidak pernah menelan satu pun jatah. Mereka pulang dengan utuh.');
+    return finish(K, 'Akhir', 'Kulit Kembali', ENDINGS[1].desc, 'kembali');
   }
   await A(G.talk('n6_left'));
   G.darmoHide(); gw.visible = false;
@@ -587,7 +664,7 @@ async function night6(K) {
   await A(G.ui.fade(1, 1500));
   G.ui.show(false); G.torch(false);
   await cardLines(K, 'end_scar');
-  return finish(K, 'Akhir II', 'Bekas', 'Kamu lolos. Tapi yang kamu telan tetap tinggal di kulitmu.');
+  return finish(K, 'Akhir', 'Bekas', ENDINGS[2].desc, 'bekas');
 }
 
 async function endNew(K) {
@@ -595,14 +672,16 @@ async function endNew(K) {
   await A(G.ui.fade(1, 1200));
   G.ui.show(false); G.torch(false); G.fear = 0;
   await cardLines(K, 'end_new');
-  return finish(K, 'Akhir III', 'Kulit Baru', 'Kamu terlalu sering makan jatah. Sekarang giliranmu jadi jatah.');
+  return finish(K, 'Akhir', 'Kulit Baru', ENDINGS[3].desc, 'baru');
 }
 
-async function finish(K, kicker, title, sub) {
+async function finish(K, kicker, title, sub, id) {
   const { G } = K;
+  if (id) G.gotEnding(id);
+  const got = G.endingsGot().length;
   G.ui.hideCard(); G.inGame = false;
   G.ui.fade(0, 300);
-  G.ui.ending(kicker, title, sub, `Jatah dimakan: ${G.eatCount()}/5 · Penghasilan: Rp ${G.state.money.toLocaleString('id-ID')}. Ada 3 akhir cerita.`);
+  G.ui.ending(kicker, title, sub, `Jatah dimakan: ${G.eatCount()}/5 · Penghasilan: Rp ${G.state.money.toLocaleString('id-ID')}. Petunjuk: ${(G.state.clues || []).length}/4 · Akhir ditemukan: ${got}/${ENDINGS.length}.`);
   try { localStorage.removeItem('satekulit_v1'); } catch (e) { }
   return 'ended';
 }
