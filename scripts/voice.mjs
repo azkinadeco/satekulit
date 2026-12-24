@@ -189,6 +189,13 @@ function wav(pcm, rate = 24000) {
 // ---------------------------------------------------------------- QA: transcribe back
 // Javanese is spelled both ways (yo/ya, kerjo/kerja, ojok/aja): fold the final vowel before comparing
 const words = (t) => t.toLowerCase().replace(/\[[^\]]*\]/g, ' ').replace(/[^a-z0-9\u00C0-\u024F ]+/g, ' ').split(/\s+/).filter(Boolean).map(w => w.replace(/[ao]$/, 'o').replace(/^aja$/, 'ojok'));
+// share of the script's words that were actually heard (catches clips cut short)
+function recall(a, b) {
+  const A = words(a), B = words(b); if (!A.length) return 0;
+  const dp = Array.from({ length: A.length + 1 }, () => new Array(B.length + 1).fill(0));
+  for (let i = 1; i <= A.length; i++) for (let j = 1; j <= B.length; j++) dp[i][j] = A[i - 1] === B[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+  return dp[A.length][B.length] / A.length;
+}
 function similarity(a, b) {
   const A = words(a), B = words(b); if (!A.length) return 0;
   const dp = Array.from({ length: A.length + 1 }, () => new Array(B.length + 1).fill(0));
@@ -243,7 +250,7 @@ async function runSpeaker(lk, list) {
     const runs = align(chunk.map(j => j.text), heard);
     chunk.forEach((j, k) => {
       const [r0, r1] = runs[k];
-      const said = heard.slice(r0, r1).join(' '), sim = similarity(j.text, said), ok = sim >= 0.6;
+      const said = heard.slice(r0, r1).join(' '), sim = similarity(j.text, said), ok = sim >= 0.6 && recall(j.text, said) >= 0.75;
       const clip = normalize(pcm.slice(segs[r0][0], segs[r1 - 1][1]));
       if (ok) fs.writeFileSync(path.join(OUT, `${j.id}.mp3`), mp3(clip));
       MAN[j.id] = ok ? { h: j.h, v: voiceId(L), ok: true, dur: +(clip.length / 24000).toFixed(2) } : { ...(MAN[j.id] || {}), lastFail: +sim.toFixed(2) };
@@ -314,7 +321,7 @@ if (args.includes('--verify')) {
     chunk.forEach((id, k) => {
       const m = id.match(/^(.*)_(\d+)$/), line = S[m[1]]?.[+m[2]];
       const sim = line ? similarity(line[1], heard[k] || '') : 0;
-      const ok = sim >= 0.6;
+      const ok = sim >= 0.6 && recall(line[1], heard[k] || '') >= 0.75;
       console.log(`${ok ? 'ok ' : 'BAD'} ${id} sim=${sim.toFixed(2)} heard: "${(heard[k] || '').slice(0, 70)}"`);
       if (!ok) { MAN[id].ok = false; MAN[id].lastFail = +sim.toFixed(2); }
     });
