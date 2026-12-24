@@ -99,7 +99,7 @@ function promptFor(L, list) {
     const base = typeof L.baseTag === 'object' ? (L.baseTag[j.who] || '') : (L.baseTag || '');
     const emo = j.emo && TAG[j.emo] ? TAG[j.emo] : '';
     return `${emo || base} ${clean(j.text)}`.trim();
-  }).join('\n\n[long pause]\n\n');
+  }).join('\n\n');   // Gemini 3.x reads (and even translates) pause tags aloud: blank lines only
 }
 
 // ---------------------------------------------------------------- audio
@@ -127,6 +127,36 @@ function splitPCM(pcm, n, rate = 24000) {
   }
   return clips;
 }
+// cut a take at EVERY pause longer than ~0.2 s (more pieces than lines; the transcript decides how they group)
+function segmentsAll(pcm, rate = 24000) {
+  const win = Math.round(rate * 0.02), frames = Math.floor(pcm.length / win), rms = new Float32Array(frames);
+  for (let f = 0; f < frames; f++) { let s = 0; for (let k = 0; k < win; k++) { const v = pcm[f * win + k] / 32768; s += v * v; } rms[f] = Math.sqrt(s / win); }
+  const sorted = [...rms].sort((a, b) => a - b), floor = sorted[Math.floor(frames * 0.1)] || 0, peak = sorted[Math.floor(frames * 0.98)] || 1;
+  const thr = floor + (peak - floor) * 0.06;
+  const segs = []; let st = -1, quiet = 0;
+  for (let f = 0; f < frames; f++) {
+    const loud = rms[f] >= thr;
+    if (loud) { if (st < 0) st = f; quiet = 0; }
+    else if (st >= 0 && ++quiet >= 10) { segs.push([st, f - quiet + 1]); st = -1; quiet = 0; }
+  }
+  if (st >= 0) segs.push([st, frames - quiet]);
+  return segs.filter(([a, b]) => b - a >= 6).map(([a, b]) => [Math.max(0, (a - 4) * win), Math.min(pcm.length, (b + 10) * win)]);
+}
+// assign contiguous runs of pieces to lines so the transcript of each run matches its line best
+function align(lines, heard) {
+  const N = lines.length, M = heard.length, NEG = -1e9;
+  const best = Array.from({ length: N + 1 }, () => new Array(M + 1).fill(NEG)), from = Array.from({ length: N + 1 }, () => new Array(M + 1).fill(-1));
+  best[0][0] = 0;
+  for (let i = 1; i <= N; i++) for (let j = i; j <= M; j++) for (let k = i - 1; k < j; k++) {
+    if (best[i - 1][k] === NEG) continue;
+    const v = best[i - 1][k] + similarity(lines[i - 1], heard.slice(k, j).join(' '));
+    if (v > best[i][j]) { best[i][j] = v; from[i][j] = k; }
+  }
+  const runs = []; let j = M;
+  for (let i = N; i > 0; i--) { const k = from[i][j]; runs.unshift([k, j]); j = k; }
+  return runs;
+}
+
 // active-speech loudness to -20 dBFS, peaks under -1 dBFS, 12 ms fades
 function normalize(pcm) {
   const x = Float32Array.from(pcm, v => v / 32768);
@@ -157,7 +187,8 @@ function wav(pcm, rate = 24000) {
 }
 
 // ---------------------------------------------------------------- QA: transcribe back
-const words = (t) => t.toLowerCase().replace(/\[[^\]]*\]/g, ' ').replace(/[^a-z0-9\u00C0-\u024F ]+/g, ' ').split(/\s+/).filter(Boolean);
+// Javanese is spelled both ways (yo/ya, kerjo/kerja, ojok/aja): fold the final vowel before comparing
+const words = (t) => t.toLowerCase().replace(/\[[^\]]*\]/g, ' ').replace(/[^a-z0-9\u00C0-\u024F ]+/g, ' ').split(/\s+/).filter(Boolean).map(w => w.replace(/[ao]$/, 'o').replace(/^aja$/, 'ojok'));
 function similarity(a, b) {
   const A = words(a), B = words(b); if (!A.length) return 0;
   const dp = Array.from({ length: A.length + 1 }, () => new Array(B.length + 1).fill(0));
@@ -166,9 +197,13 @@ function similarity(a, b) {
 }
 async function gemText(parts, json = true) {
   for (let attempt = 0; attempt < 5; attempt++) {
-    for (const model of ['gemini-2.5-flash', 'gemini-2.5-flash-lite']) {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-        body: JSON.stringify({ contents: [{ parts }], generationConfig: json ? { responseMimeType: 'application/json', temperature: 0 } : { temperature: 0 } }) });
+    for (const model of ['gemini-3.8-flash', 'gemini-3.1-flash-lite']) {
+      let r;
+      try {
+        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+          body: JSON.stringify({ contents: [{ parts }], generationConfig: json ? { responseMimeType: 'application/json', temperature: 0 } : { temperature: 0 } }), signal: AbortSignal.timeout(120000) });
+      } catch (e) { console.log('   ' + model + ': ' + e.message); continue; }
+      if (!r.ok) console.log('   ' + model + ' ' + r.status + ' ' + (await r.clone().text()).slice(0, 120).replace(/\s+/g, ' '));
       if (r.ok) { const j = await r.json(); const t = j.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || ''; try { return json ? JSON.parse(t) : t; } catch (e) { } }
     }
     await sleep(20000);
@@ -176,6 +211,11 @@ async function gemText(parts, json = true) {
   return null;
 }
 async function transcribe(clips) {
+  if (clips.length > 16) {   // long takes: transcribe in pieces
+    const out = [];
+    for (let s = 0; s < clips.length; s += 16) { const r = await transcribe(clips.slice(s, s + 16)); if (!r) return null; out.push(...r); }
+    return out;
+  }
   const parts = [{ text: `Berikut ${clips.length} klip suara berbahasa Indonesia/Jawa, berurutan. Tuliskan apa yang diucapkan di setiap klip, kata per kata. Jawab JSON array berisi ${clips.length} string, tanpa penjelasan.` }];
   for (const c of clips) parts.push({ inlineData: { mimeType: 'audio/wav', data: wav(c).toString('base64') } });
   const r = await gemText(parts);
@@ -188,18 +228,26 @@ async function runSpeaker(lk, list) {
   for (let s = 0; s < list.length; s += L.batch || 8) {
     const chunk = list.slice(s, s + (L.batch || 8));
     console.log(`${lk} ${L.voice} (${L.model}) ×${chunk.length}: ${chunk.map(j => j.id).join(' ')}`);
-    const pcm = await tts(L, promptFor(L, chunk));
-    fs.writeFileSync(path.join(TAKES, `${lk}_${chunk[0].id}_${chunk.length}.pcm`), Buffer.from(pcm.buffer));
-    let clips = chunk.length === 1 ? [pcm] : splitPCM(pcm, chunk.length);
-    if (!clips) { console.log('   split failed: not enough pauses, will retry in smaller batches'); L._small = true; continue; }
-    clips = clips.map(normalize);
-    const heard = await transcribe(clips);
+    // a take already recorded for exactly these lines is re-used (re-cutting costs no TTS quota)
+    const takeF = path.join(TAKES, `${lk}_${L.voice}_${chunk.map(j => j.id + ':' + j.h).join(',').length}_${lineHash(lk, chunk.map(j => j.id + j.h).join('|'))}.pcm`);
+    const legacy = path.join(TAKES, `${lk}_${chunk[0].id}_${chunk.length}.pcm`);
+    let pcm;
+    if (fs.existsSync(takeF)) pcm = new Int16Array(new Uint8Array(fs.readFileSync(takeF)).buffer);
+    else if (args.includes('--legacy-takes') && fs.existsSync(legacy)) pcm = new Int16Array(new Uint8Array(fs.readFileSync(legacy)).buffer);
+    else pcm = await tts(L, promptFor(L, chunk));
+    fs.writeFileSync(takeF, Buffer.from(pcm.buffer));
+    const segs = segmentsAll(pcm);
+    if (segs.length < chunk.length) { console.log(`   only ${segs.length} pieces for ${chunk.length} lines, retry later`); continue; }
+    const heard = await transcribe(segs.map(([a, b]) => pcm.subarray(a, b)));
+    if (!heard) { console.log('   no transcript: nothing accepted'); continue; }
+    const runs = align(chunk.map(j => j.text), heard);
     chunk.forEach((j, k) => {
-      const sim = heard ? similarity(j.text, heard[k] || '') : 1;
-      const ok = sim >= 0.6;
-      if (ok) fs.writeFileSync(path.join(OUT, `${j.id}.mp3`), mp3(clips[k]));
-      MAN[j.id] = ok ? { h: j.h, v: voiceId(L), ok: true, dur: +(clips[k].length / 24000).toFixed(2) } : { ...(MAN[j.id] || {}), lastFail: +sim.toFixed(2) };
-      console.log(`   ${ok ? 'ok ' : 'BAD'} ${j.id} ${(clips[k].length / 24000).toFixed(1)}s sim=${sim.toFixed(2)}  "${j.text.slice(0, 50)}"${ok ? '' : '  heard: "' + (heard?.[k] || '').slice(0, 50) + '"'}`);
+      const [r0, r1] = runs[k];
+      const said = heard.slice(r0, r1).join(' '), sim = similarity(j.text, said), ok = sim >= 0.6;
+      const clip = normalize(pcm.slice(segs[r0][0], segs[r1 - 1][1]));
+      if (ok) fs.writeFileSync(path.join(OUT, `${j.id}.mp3`), mp3(clip));
+      MAN[j.id] = ok ? { h: j.h, v: voiceId(L), ok: true, dur: +(clip.length / 24000).toFixed(2) } : { ...(MAN[j.id] || {}), lastFail: +sim.toFixed(2) };
+      console.log(`   ${ok ? 'ok ' : 'BAD'} ${j.id} ${(clip.length / 24000).toFixed(1)}s sim=${sim.toFixed(2)}  "${j.text.slice(0, 50)}"${ok ? '' : '  heard: "' + said.slice(0, 50) + '"'}`);
     });
     saveMan();
   }
@@ -222,7 +270,8 @@ async function audition() {
     for (const t of takes) parts.push({ inlineData: { mimeType: 'audio/wav', data: wav(t.pcm).toString('base64') } });
     const r = await gemText(parts);
     console.log('  ranking:', JSON.stringify(r));
-    const best = r && L.candidates.includes(r.best) ? r.best : L.candidates[0];
+    if (!r || !L.candidates.includes(r.best)) { console.log('  no ranking: audition stays open, voice NOT locked'); continue; }
+    const best = r.best;
     L.voice = best; L.locked = true; L.lockedNote = `Audition ${new Date().toISOString().slice(0, 10)}: ${JSON.stringify(r?.scores || {})} — ${r?.why || 'default'}`;
     saveLock();
     console.log(`  LOCKED ${lk} → ${best}`);
@@ -253,6 +302,26 @@ async function once() {
   return status();
 }
 if (args.includes('--status')) { status(); process.exit(0); }
+// --verify: transcribe every clip this pipeline made and reject the ones that do not say their line
+if (args.includes('--verify')) {
+  const ids = Object.keys(MAN).filter(id => MAN[id].ok && (!ONLY.length || ONLY.some(k => id.startsWith(k))) && (args.includes('--all') || /^gemini:/.test(MAN[id].v)));
+  for (let s = 0; s < ids.length; s += 6) {
+    const chunk = ids.slice(s, s + 6);
+    const parts = [{ text: `Berikut ${chunk.length} klip suara berbahasa Indonesia/Jawa, berurutan. Tuliskan apa yang diucapkan di setiap klip, kata per kata. Jawab JSON array berisi ${chunk.length} string, tanpa penjelasan.` }];
+    for (const id of chunk) parts.push({ inlineData: { mimeType: 'audio/mp3', data: fs.readFileSync(path.join(OUT, id + '.mp3')).toString('base64') } });
+    const heard = await gemText(parts);
+    if (!Array.isArray(heard)) { console.log('no transcript for', chunk.join(' ')); continue; }
+    chunk.forEach((id, k) => {
+      const m = id.match(/^(.*)_(\d+)$/), line = S[m[1]]?.[+m[2]];
+      const sim = line ? similarity(line[1], heard[k] || '') : 0;
+      const ok = sim >= 0.6;
+      console.log(`${ok ? 'ok ' : 'BAD'} ${id} sim=${sim.toFixed(2)} heard: "${(heard[k] || '').slice(0, 70)}"`);
+      if (!ok) { MAN[id].ok = false; MAN[id].lastFail = +sim.toFixed(2); }
+    });
+    saveMan();
+  }
+  process.exit(0);
+}
 for (; ;) {
   const left = await once();
   if (!left || !args.includes('--wait')) break;

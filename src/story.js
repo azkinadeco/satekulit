@@ -6,6 +6,7 @@ import { PHONE, TIPS, GHOSTS } from './script.js';
 import { plateMesh } from './cook.js';
 import { tex } from './tex.js';
 import { makeHuman, poseStand } from './npc.js';
+import { horrorFace } from './scare.js';
 
 
 export const ENDINGS = [
@@ -15,7 +16,14 @@ export const ENDINGS = [
   { id: 'baru', title: 'Kulit Baru', desc: 'Kamu terlalu sering makan jatah. Sekarang kamu jatahnya.', hint: 'Makan terlalu banyak.' },
   { id: 'penerus', title: 'Penerus', desc: 'Kamu menerima tawaran Cak Darmo. Warung itu sekarang milikmu.', hint: 'Dengarkan tawaran Cak Darmo sampai habis.' },
   { id: 'joko', title: 'Putu', desc: 'Kamu memanggil nama yang sudah tiga puluh tahun dilupakan.', hint: 'Ikuti Cak Darmo ke makam, dan baca buku kasnya sampai halaman terakhir.' },
+  { id: 'stok', title: 'Stok Baru', desc: 'Cak Darmo menemukanmu di gudang. Besok malam, kamu ada di menu.', hint: 'Jangan sampai Cak Darmo menemukanmu di gudang.', death: true },
+  { id: 'tumpangan', title: 'Tumpangan', desc: 'Kamu naik truk yang sudah hancur sejak 2009.', hint: 'Terima ajakan orang yang terlalu baik di jalan makam.', death: true },
+  { id: 'langganan', title: 'Langganan', desc: 'Kamu lapor ke polisi yang salah.', hint: 'Lapor polisi tanpa bukti.', death: true },
+  { id: 'saksi', title: 'Saksi', desc: 'Cak Darmo ditangkap. Kamu juga.', hint: 'Bawa bukti dari gudang, lalu percayai orang yang tepat.' },
+  { id: 'ulang', title: 'Malam Pertama', desc: 'Kamu membuang kebenaran itu. Jadi semuanya diulang. Lagi.', hint: 'Buang kebenaran itu, lalu lari.' },
+  { id: 'kakak', title: 'Kakak', desc: 'Orang yang kamu selamatkan ternyata yang membawamu ke sini.', hint: 'Selamatkan seseorang, lalu akui semuanya di depannya.' },
 ];
+const END = Object.fromEntries(ENDINGS.map(e => [e.id, e]));
 export const NIGHTS = ['', 'Malam Pertama', 'Malam Kedua', 'Malam Ketiga', 'Malam Keempat', 'Malam Kelima', 'Malam Jumat Kliwon'];
 const PLACE = ['', 'Gang Kenari, Kayutangan', 'Gang Kenari, Kayutangan', 'Gang Kenari, Kayutangan', 'Jalan Makam Kalisari', 'Gang Kenari, Kayutangan', 'Jalan Makam Kalisari'];
 
@@ -34,6 +42,8 @@ const POSTER = {
   mita: { name: 'MITA AYU L.', info: ['19 th, mahasiswi', 'tato kupu-kupu'], hair: '#0a0808', long: true, face: { lip: '#9a3b40' }, seed: 32 },
   slamet: { name: 'SLAMET', info: ['54 th, juru parkir', 'tahi lalat di pipi'], hair: '#555', face: { mole: true, old: true }, seed: 33 },
   yogi: { name: 'YOGI PRATAMA', info: ['27 th, ojek daring', 'tato singa di lengan'], hair: '#1a1210', seed: 34 },
+  hadi: { name: 'HADI SUWITO', info: ['67 th, tukang becak', 'bekas luka bakar di lengan'], hair: '#bbb', face: { old: true }, seed: 36 },
+  prabo: { name: 'PRABO', info: ['20 th, mahasiswa', 'bekas luka di dagu'], hair: '#1a1210', seed: 37 },
   sari: { name: 'SARI W.', info: ['26 th, perawat', 'tato hati di leher'], hair: '#120c0a', long: true, face: { lip: '#9a3b40' }, seed: 35 },
 };
 const bloody = (o) => ({ ...o, blood: true });
@@ -105,7 +115,7 @@ async function serveRound(K, list, total) {
       if (item.after) await item.after(c);
       await c.gone;
     })();
-    all.push(p);
+    all.push(p); p.catch(() => { });
     if (item.waitFor === 'ordered') await A(c.ordered);
     if (item.waitFor === 'served') await A(c.served);
   }
@@ -146,10 +156,44 @@ async function eatScene(K, n, closeKey, eatKey, tossKey, mark) {
 async function phone(K, n) {
   const { G, A } = K;
   G.ui.show(false);
-  const msgs = [...PHONE['after' + n]];
+  const fl = (G.state.flags ||= {});
+  const msgs = [...(n === 4 && fl.warned ? PHONE.after4_w : PHONE['after' + n])];
   if (G.state.ate[n - 1] && PHONE['after' + n + '_ate']) msgs.push(...PHONE['after' + n + '_ate']);
   if (n === 4) { try { const url = G.scares.photoBehind(G.ghostRig); msgs.push(['+62 8xx', { img: url }], ['+62 8xx', 'noleh']); } catch (e) { } }
-  await A(G.ui.phone(msgs, ['', '03:41', '03:52', '04:07', '04:20', '04:33'][n]));
+  const time = ['', '03:41', '03:52', '04:07', '04:20', '04:33'][n];
+  if (n === 3) {
+    // Sari's ultimatum: what you answer decides whether she lives
+    const replies = [], ids = [];
+    if (fl.read) { replies.push('Mbak, jangan ke warung lagi. Namamu ada di buku Cak Darmo.'); ids.push('warn'); }
+    replies.push('Jangan bawa namaku, Mbak. Aku mohon.'); ids.push('plead');
+    const follow = (i) => [...(ids[i] === 'warn' ? PHONE.after3_warn : PHONE.after3_plead), ['Cak Darmo', 'Sesuk lapak pindah. Tak kirim lokasine.']];
+    const pick = await A(G.ui.phone(msgs, time, replies, follow));
+    if (ids[pick] === 'warn') fl.warned = true;
+    return;
+  }
+  await A(G.ui.phone(msgs, time));
+}
+
+// Pak Supri's lift into town (night 4): the truck is the one that crashed into the cemetery wall in 2009
+async function rideScene(K) {
+  const { G, A } = K;
+  K.ride = true; G.p.lock = true; G.objective('');
+  await A(G.ui.fade(1, 900));
+  for (const c of [...G.customers]) G.removeCustomer(c);
+  G.ui.show(false); G.audio.engine(true); G.audio.set(G.audio.drone, 0.04, 2);
+  await cardLines(K, 'supri_ride');
+  G.ui.hideCard();
+  G.pocongHide(); G.lampOn = false;
+  G.teleport(0.6, -4, Math.PI, 0, 1.7);
+  G.ui.fade(0, 60); G.audio.thunder();
+  await A(G.scare('pocong', 1100));
+  G.audio.burst({ freq: 180, type: 'lowpass', dur: 1.8, vol: 0.9, attack: 0.003 });
+  G.audio.burst({ freq: 2600, q: 0.7, dur: 1.2, vol: 0.4, attack: 0.003 });
+  G.shake = 2; await A(G.ui.fade(1, 60));
+  G.audio.set(G.audio.drone, 0, 1);
+  await A(G.wait(2.2));
+  await cardLines(K, 'end_tumpangan');
+  await endWith(K, 'tumpangan');
 }
 
 // unexpected scares sprinkled over every night (random timing so a replay is never the same)
@@ -325,35 +369,48 @@ async function night3(K) {
   ], 1);
   // ---- the gudang ----
   G.setClock(2 * 60 + 20);
-  let inside = false, read = false;
+  const fl = (G.state.flags ||= {});
   G.doorLabel = () => G.doorOpen ? null : 'Buka pintu gudang';
   G.on('door', () => { if (!G.doorOpen) { G.setDoor(true); G.audio.door(); G.talk('n3_gudang'); } });
   G.ledgerOn = true;
   G.objective('Cak Darmo belum kembali. Gudang… (atau tunggu di gerobak)');
+  const t0 = G.time, back = { t: 115 };       // seconds until Darmo is back
   let reading = false;
-  const readP = G.once('ledger').then(async () => {
-    read = true; reading = true; G.ledgerOn = false; G.audio.sting(0.8);
+  G.once('ledger').then(async () => {
+    reading = true; G.ledgerOn = false; G.audio.sting(0.8);
     await G.talk('n3_ledger', { look: G.W.refs.ledger.position.clone() });
-    G.clue('buku'); G.state.flags = G.state.flags || {}; G.state.flags.joko = true;
+    G.clue('buku'); fl.joko = true; fl.read = true;
     setTimeout(() => K.alive() && G.scares.subliminal('flayed', 90), 1500);
+    const tear = await G.choice(['Sobek halaman itu (bukti)', 'Kembalikan bukunya seperti semula']);
+    if (tear === 0) { fl.page = true; G.audio.burst({ freq: 2600, q: 0.8, dur: 0.4, vol: 0.2 }); await G.talk('n3_tear'); }
+    else await G.talk('n3_leave_page');
     G.audio.heartbeat(5);
+    back.t = Math.min(back.t, G.time - t0 + 9);   // he is already in the alley
     await G.talk('n3_steps');
     G.objective('Keluar dari gudang. Sekarang!'); reading = false;
   });
-  const timer = (async () => { await G.wait(110); await G.until(() => !reading && !G.ui.busy); })();
-  await A(Promise.race([readP.then(() => G.wait(9)), timer]));
-  inside = G.p.z > 8.7;
+  // a whistle from the alley mouth, a few seconds before he walks in
+  (async () => {
+    await G.until(() => G.time - t0 > back.t - 12);
+    if (!K.alive() || fl.read) return;
+    G.audio.tone({ freq: 1250, type: 'sine', dur: 0.5, vol: 0.05, to: 1500, verb: 0.7 }); G.audio.tone({ freq: 1100, type: 'sine', dur: 0.6, vol: 0.05, to: 950, verb: 0.7, delay: 0.6 });
+    if (G.p.z > 8.7) G.talk('n3_whistle');
+  })();
+  await A(G.until(() => G.time - t0 > back.t && !reading && !G.ui.busy));
+  const inside = G.p.z > 8.7;
   G.objective('');
   if (inside) {
-    G.darmoAt(-1.9, 8.1, 0); G.audio.door();
-    G.p.lock = true; await A(G.scare('darmo', 1000)); await A(G.talk('n3_caught', { look: G.darmo.rig.head })); G.audio.sting(1);
-    await A(G.ui.fade(1, 500)); G.teleport(-1.2, 1.55, 0); G.setDoor(false); G.darmoAt(-0.25, 1.95, -Math.PI * 0.6); await A(G.ui.fade(0, 500));
-    G.p.lock = false;
+    // caught: no second chance
+    G.ledgerOn = false; G.doorLabel = null;
+    await A(skinned(K, 'death_grab', 'stok'));
+    await cardLines(K, 'end_stok');
+    await endWith(K, 'stok');
+    return 'ended';
   } else {
     G.setDoor(false);
     G.darmoAt(0.6, -12, 0); await A(G.darmoWalk([[0.6, 1.4], [-0.25, 1.95]]));
     G.darmo.rig.g.rotation.y = -Math.PI * 0.6;
-    await A(G.talk('n3_back', { look: G.darmo.rig.head }));
+    await A(G.talk(fl.page ? 'n3_back_page' : 'n3_back', { look: G.darmo.rig.head }));
   }
   G.ledgerOn = false; G.doorLabel = null;
   G.setClock(2 * 60 + 58);
@@ -379,10 +436,12 @@ async function night4(K) {
   pocongDirector(K);
   hauntFrom(K, 35);
   const ambient = setInterval(() => { if (!K.alive()) return clearInterval(ambient); const r = Math.random(); if (r < 0.3) G.audio.howl(); else if (r < 0.5) G.audio.gamelan(); else if (r < 0.7) G.audio.bamboo(); }, 14000);
-  await serveRound(K, [
+  try { await serveRound(K, [
     {
       def: { name: 'Pak Supri', look: LOOK.supri, sauce: 'kecap', side: 'nasi', order: 'supri_order', served: 'supri_served', eatTime: 6 }, seat: 'A1', waitFor: 'served',
-      after: async () => {
+      after: async (c) => {
+        await G.talk('supri_offer', { look: c.rig.head });
+        if (await G.choice(['Ikut Pak Supri ke kota', 'Tetap di warung']) === 0) { await rideScene(K); throw 'ride'; }
         // a pocong hops across the road behind him
         await G.wait(4);
         G.pocongShow(new THREE.Vector3(-3.0, 0, -9), true);
@@ -393,6 +452,7 @@ async function night4(K) {
       },
     },
     {
+      before: async () => { if (K.ride) throw 'ride'; },
       def: { name: 'Mbah Ginah', look: LOOK.ginah, sauce: 'kacang', side: 'lontong', order: 'ginah_order', ghost: true, speed: 0.7, watch: true }, seat: 'B1', delay: 6,
       flow: async (c) => {
         await c.served;
@@ -405,7 +465,7 @@ async function night4(K) {
         await c.gone;
       },
     },
-  ], 1);
+  ], 1); } catch (e) { if (e === 'ride') { clearInterval(ambient); return 'ended'; } throw e; }
   // ---- Darmo goes into the cemetery ----
   G.setClock(0 * 60 + 40);
   G.p.lock = true;
@@ -481,7 +541,8 @@ function pocongDirector(K) {
 // NIGHT 5 — back in the gang, rain. Sari is gone. The freezer.
 async function night5(K) {
   const { G, A } = K;
-  G.setPosters([POSTER.andik, POSTER.mita, POSTER.yogi, POSTER.sari]);
+  const fl = (G.state.flags ||= {});
+  G.setPosters([POSTER.andik, POSTER.mita, POSTER.yogi, fl.warned ? POSTER.hadi : POSTER.sari]);
   G.fx.setRain(true); G.audio.set(G.audio.rainGain, 0.12); G.cook.decay = 0.06; G.scene.fog.density = 0.1;
   G.darmoAt(-0.25, 1.95, -Math.PI * 0.6);
   G.p.lock = true;
@@ -489,16 +550,21 @@ async function night5(K) {
   G.p.lock = false;
   G.darmoWalk([[-0.3, 4.2], [-2.4, 6.6]]).then(() => G.darmoAt(-2.7, 6.9, Math.PI * 0.8, 'sit'));
   hauntFrom(K, 20);
-  (async () => { await G.until(() => G.lookingAt(G.W.refs.posterSlots[3], 7, 0.97)); if (K.alive()) { G.audio.sting(0.5); G.talk('n5_poster'); } })();
+  (async () => { await G.until(() => G.lookingAt(G.W.refs.posterSlots[3], 7, 0.97)); if (K.alive()) { G.audio.sting(0.5); G.talk(fl.warned ? 'n5_poster_hadi' : 'n5_poster'); } })();
   const storm = setInterval(() => { if (!K.alive()) return clearInterval(storm); if (Math.random() < 0.4) { G.audio.thunder(); G.flicker(0.8); } }, 9000);
   await serveRound(K, [
     {
-      def: { name: 'Pak Gatot', look: LOOK.gatot, sauce: 'kacang', side: 'lontong', order: 'gatot_order', served: 'gatot_served' }, seat: 'A1', waitFor: 'ordered',
-      after: null,
+      def: { name: 'Pak Gatot', look: LOOK.gatot, sauce: 'kacang', side: 'lontong', order: fl.warned ? 'gatot_order_w' : 'gatot_order', served: 'gatot_served' }, seat: 'A1', waitFor: 'ordered',
+      after: async (c) => {
+        // tell the police? Without proof, you are telling the wrong policeman
+        if (await G.choice(['Laporkan Cak Darmo (berbisik)', 'Diam saja']) !== 0) return;
+        if (fl.page) { await G.talk('gatot_report_page', { look: c.rig.head }); fl.gatot = true; }
+        else { await G.talk('gatot_report_nopage', { look: c.rig.head }); fl.snitch = true; }
+      },
     },
   ], 1);
   G.setClock(1 * 60 + 40);
-  await eatScene(K, 5, 'n5_close', 'n5_eat', 'n5_toss', 'hati');
+  await eatScene(K, 5, 'n5_close', fl.warned ? 'n5_eat_h' : 'n5_eat', fl.warned ? 'n5_toss_h' : 'n5_toss', fl.warned ? 'parut' : 'hati');
   G.teleport(-1.2, 1.55, 0); G.darmoAt(-0.25, 1.95, -Math.PI * 0.6); G.p.lock = true;
   await A(G.ui.fade(0, 800));
   await A(G.talk('n5_freezer', { look: G.darmo.rig.head }));
@@ -514,6 +580,9 @@ async function night5(K) {
   await A(G.talk('n5_open', { look: G.W.refs.freezer.position.clone().add(new THREE.Vector3(0, 0.5, 0)) }));
   G.clue('helm'); G.flicker(1.5); G.audio.heartbeat(5);
   await A(G.talk('n5_helmet', { look: G.W.refs.freezer.position.clone().add(new THREE.Vector3(0, 0.3, 0)) }));
+  if (await A(G.choice(['Simpan helm itu', 'Buang helm ke selokan. Lupakan.'])) === 1) {
+    fl.denial = true; await A(G.talk('n5_deny')); G.scares.subliminal('mita', 120);
+  } else { fl.denial = false; await A(G.talk('n5_keep')); }
   G.showSkins(true);
   G.audio.set(G.audio.drone, 0.05, 1);
   G.p.lock = false; G.objective('');
@@ -521,6 +590,13 @@ async function night5(K) {
   await A(G.scare('flayed', 900));
   G.darmoAt(-1.9, 8.2, 0);
   G.p.lock = true;
+  if (fl.snitch) {
+    clearInterval(storm);
+    await A(skinned(K, 'n5_langganan', 'langganan'));
+    await cardLines(K, 'end_langganan');
+    await endWith(K, 'langganan');
+    return 'ended';
+  }
   await A(G.talk('n5_reveal', { look: G.darmo.rig.head }));
   G.audio.laugh();
   clearInterval(storm);
@@ -537,20 +613,21 @@ async function night6(K) {
   G.fx.setRain(true); G.audio.set(G.audio.rainGain, 0.06); G.audio.set(G.audio.drone, 0.035, 2);
   G.lampOn = true; G.lampDecay = 0.012; G.pressure = 1;
   G.darmoHide(); G.coolerLocked = true;
+  const fl = (G.state.flags ||= {});
   const ghosts = [
     { seat: 'A1', mark: 'jahitan', order: 'a6', name: 'Andik' },
     { seat: 'A2', mark: 'kupu', order: 'm6', name: 'Mita' },
     { seat: 'B1', mark: 'tahilalat', order: 'sl6', name: 'Slamet' },
     { seat: 'B2', mark: 'singa', order: 'yg6', name: 'Yogi' },
-    { seat: 'C1', mark: 'hati', order: 'sr6', name: 'Sari', standing: true },
+    fl.warned ? { seat: 'C1', mark: 'parut', order: 'hd6', name: 'Hadi', standing: true } : { seat: 'C1', mark: 'hati', order: 'sr6', name: 'Sari', standing: true },
   ].map((g, i) => G.spawn({ name: g.name, look: { flayed: true, thin: true, seed: 50 + i, long: g.name === 'Mita' || g.name === 'Sari' }, order: g.order, ghostWant: g.mark, instant: true, watch: true, stay: true, flayedGhost: true, standing: g.standing }, g.seat));
   G.p.lock = true;
   await A(G.wait(0.8));
   G.lookAtPoint(new THREE.Vector3(1.65, 1.0, 4.2));
   await A(G.talk('n6_start'));
   G.lookTarget = null; G.p.lock = false;
-  const pool = ['jahitan', 'kupu', 'tahilalat', 'singa', 'hati'];
-  const label = { kupu: 'Kulit bertato kupu-kupu', singa: 'Kulit bertato singa', tahilalat: 'Kulit dengan tahi lalat', jahitan: 'Kulit dengan bekas jahitan', hati: 'Kulit bertato hati kecil' };
+  const pool = ['jahitan', 'kupu', 'tahilalat', 'singa', fl.warned ? 'parut' : 'hati'];
+  const label = { kupu: 'Kulit bertato kupu-kupu', singa: 'Kulit bertato singa', tahilalat: 'Kulit dengan tahi lalat', jahitan: 'Kulit dengan bekas jahitan', hati: 'Kulit bertato hati kecil', parut: 'Kulit dengan bekas luka bakar' };
   G.coolerLabel = () => G.cook.hand ? null : (pool.length ? 'Ambil kulit dari kotak es' : null);
   G.coolerAct = async () => {
     if (G.cook.hand || !pool.length) return;
@@ -583,36 +660,69 @@ async function night6(K) {
   G.audio.sting(1); G.audio.set(G.audio.drone, 0.07, 0.5);
   await A(G.talk('n6_darmo', { look: G.darmo.rig.head }));
   await A(G.talk('n6_offer', { look: G.darmo.rig.head }));
-  const eaten = G.eatCount(), clues = (G.state.clues || []).length, fl = G.state.flags || {};
+  // Sari followed you here (only if you warned her on night 3)
+  let sari = null;
+  if (fl.warned) {
+    sari = G.spawn({ name: 'Mbak Sari', look: LOOK.sari, instant: true, noBubble: true, standing: true }, 'C1');
+    G.audio.sting(0.6);
+    await A(G.talk('n6_sari', { look: sari.rig.head }));
+  }
+  const eaten = G.eatCount(), clues = (G.state.clues || []).length;
   const opts = [], ids = [];
-  if (clues >= 3) { opts.push('Akui: "Aku yang menabrak Mita."'); ids.push('confess'); }
+  if (clues >= 3 && !fl.denial) { opts.push('Akui: "Aku yang menabrak Mita."'); ids.push('confess'); }
   if (fl.joko && fl.followed) { opts.push('Panggil namanya: "Joko!"'); ids.push('joko'); }
+  if (fl.gatot) { opts.push('Teriak: "Pak Gatot, sekarang!"'); ids.push('gatot'); }
   opts.push('Terima tawaran Cak Darmo'); ids.push('accept');
   opts.push('Lari'); ids.push('run');
   const pick = ids[await A(G.choice(opts))];
   const gwHead = new THREE.Vector3(0.6, 3, -6.5);
+  const closeOut = async () => { G.darmoHide(); gw.visible = false; if (sari) G.removeCustomer(sari); G.setBlackout(false); await A(G.ui.fade(1, 1500)); G.ui.show(false); };
   if (pick === 'confess') {
     await A(G.talk('n6_confess', { look: gwHead }));
+    if (sari) {
+      await A(G.talk('n6_confess_sari', { look: sari.rig.head }));
+      G.audio.sfx('scream_gw', 0.7, 0.3); await A(G.scare('gw', 1000));
+      await closeOut(); await cardLines(K, 'end_kakak');
+      return endWith(K, 'kakak');
+    }
     if (eaten <= 1) {
       G.audio.scare(); G.setBlackout(true); await A(G.wait(2.4));
-      G.darmoHide(); gw.visible = false; G.setBlackout(false);
-      await A(G.ui.fade(1, 1500)); G.ui.show(false);
-      await cardLines(K, 'end_confess');
-      return finish(K, 'Akhir', 'Pengakuan', ENDINGS[0].desc, 'pengakuan');
+      await closeOut(); await cardLines(K, 'end_confess');
+      return endWith(K, 'pengakuan');
     }
   } else if (pick === 'joko') {
     await A(G.talk('n6_joko', { look: gwHead }));
     G.audio.sfx('scream_gw', 1, 0.4); G.shake = 1; G.setBlackout(true); await A(G.wait(2));
-    G.darmoHide(); gw.visible = false; G.setBlackout(false);
-    await A(G.ui.fade(1, 1500)); G.ui.show(false);
-    await cardLines(K, 'end_joko');
-    return finish(K, 'Akhir', 'Putu', ENDINGS[5].desc, 'joko');
+    await closeOut(); await cardLines(K, 'end_joko');
+    return endWith(K, 'joko');
+  } else if (pick === 'gatot') {
+    G.torch(true);
+    await A(G.talk('n6_gatot', { look: G.darmo.rig.head }));
+    for (let i = 0; i < 2; i++) { G.audio.burst({ freq: 1200, q: 0.4, dur: 0.3, vol: 1, attack: 0.001 }); G.ui.flashRed(); G.shake = 1.2; await A(G.wait(0.5)); }
+    G.audio.sfx('scream_gw', 1, 0.2); G.setBlackout(true); await A(G.wait(2));
+    await closeOut(); G.torch(false); await cardLines(K, 'end_saksi');
+    return endWith(K, 'saksi');
   } else if (pick === 'accept') {
     await A(G.talk('n6_accept', { look: G.darmo.rig.head }));
     await A(G.scare('darmo', 1000));
+    await closeOut(); await cardLines(K, 'end_heir');
+    return endWith(K, 'penerus');
+  } else if (fl.denial) {
+    // you threw the truth into the gutter: night one, again
+    await A(G.talk('n6_deny'));
+    await A(G.ui.fade(1, 300)); G.audio.scare();
+    gw.visible = false; if (sari) G.removeCustomer(sari);
+    for (const c of [...G.customers]) G.removeCustomer(c);
+    G.setEnv('gang'); G.fx.setRain(false); G.audio.set(G.audio.rainGain, 0); G.audio.set(G.audio.drone, 0.02, 1); G.lampOn = false;
+    G.setPosters(Array(6).fill(POSTER.prabo));
+    G.darmoAt(-0.25, 1.95, -Math.PI * 0.6); G.teleport(-1.2, 1.55, 0, -0.1);
+    G.ui.night(1); G.setClock(23 * 60);
+    await A(G.wait(1.2)); await A(G.ui.fade(0, 1400));
+    await A(G.talk('ulang_meet', { look: G.darmo.rig.head }));
+    G.scares.subliminal('prabo', 200);
     await A(G.ui.fade(1, 1500)); G.ui.show(false);
-    await cardLines(K, 'end_heir');
-    return finish(K, 'Akhir', 'Penerus', ENDINGS[4].desc, 'penerus');
+    await cardLines(K, 'end_ulang');
+    return endWith(K, 'ulang');
   }
   if (eaten === 0) {
     await A(G.talk('n6_clean', { look: gwHead }));
@@ -621,7 +731,7 @@ async function night6(K) {
     await A(G.ui.fade(1, 1500));
     G.ui.show(false);
     await cardLines(K, 'end_clean');
-    return finish(K, 'Akhir', 'Kulit Kembali', ENDINGS[1].desc, 'kembali');
+    return endWith(K, 'kembali');
   }
   await A(G.talk('n6_left'));
   G.darmoHide(); gw.visible = false;
@@ -664,7 +774,7 @@ async function night6(K) {
   await A(G.ui.fade(1, 1500));
   G.ui.show(false); G.torch(false);
   await cardLines(K, 'end_scar');
-  return finish(K, 'Akhir', 'Bekas', ENDINGS[2].desc, 'bekas');
+  return endWith(K, 'bekas');
 }
 
 async function endNew(K) {
@@ -672,9 +782,91 @@ async function endNew(K) {
   await A(G.ui.fade(1, 1200));
   G.ui.show(false); G.torch(false); G.fear = 0;
   await cardLines(K, 'end_new');
-  return finish(K, 'Akhir', 'Kulit Baru', ENDINGS[3].desc, 'baru');
+  return endWith(K, 'baru');
 }
 
+// ---------- death: caught → dragged to the table in the gudang → skinned ----------
+async function skinned(K, grabKey, id) {
+  const { G, A } = K;
+  G.p.lock = true; G.objective(''); G.ui.prompt('');
+  const death = document.getElementById('death');
+  // 1. he is right behind you
+  if (grabKey) {
+    let dx = G.p.x - Math.sin(G.p.yaw) * 0.9, dz = G.p.z - Math.cos(G.p.yaw) * 0.9;
+    if (G.p.z > 8.7) { dx = Math.min(-0.25, Math.max(-3.15, dx)); dz = Math.min(12.8, Math.max(8.85, dz)); }
+    G.darmoAt(dx, dz, Math.atan2(G.p.x - dx, G.p.z - dz));
+    G.lookAtPoint(G.darmo.rig.head); G.audio.sting(1);
+    await A(G.wait(0.5));
+    await A(G.talk(grabKey, { look: G.darmo.rig.head, keepLock: true }));
+  }
+  G.audio.scare(); G.audio.sfx('scream_ghost', 0.5); G.shake = 1.4; G.ui.flashRed();
+  await A(G.scare('darmo', 1000));
+  await A(G.ui.fade(1, 80)); G.audio.thump(); G.lookTarget = null;
+  await A(G.wait(1.6));
+  // 2. on the butcher's table, looking up at the bulb
+  for (const c of [...G.customers]) G.removeCustomer(c);
+  G.setEnv('gang'); G.setDoor(false); G.fx.setRain(false); G.torch(false); G.blackout = false; G.hideFigure();
+  const table = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 2.0), new THREE.MeshStandardMaterial({ color: 0x3a2a22, roughness: 0.6 }));
+  table.position.set(-1.5, 0.78, 11.2); G.scene.add(table);
+  // the bulb hangs behind his head: he is a silhouette with a lit rim, the face only shows when it swings
+  const bulb = new THREE.PointLight(0xffb070, 4, 4, 1.8); bulb.position.set(-1.5, 2.25, 10.1); G.scene.add(bulb);
+  const bulbMesh = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffe2a8 })); bulbMesh.position.copy(bulb.position); G.scene.add(bulbMesh);
+  const under = new THREE.PointLight(0x9a1408, 1.6, 2.2, 2); under.position.set(-1.5, 0.9, 10.9); G.scene.add(under);
+  // his real face
+  const mask = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.36), new THREE.MeshStandardMaterial({ map: horrorFace('darmo', 0), transparent: true, alphaTest: 0.1, roughness: 0.55 }));
+  mask.position.set(0, 0.02, 0.135); G.darmo.rig.head.add(mask);
+  const worldLights = []; G.scene.traverse(o => { if (o.isLight && o !== bulb && o !== under && o.intensity > 0 && !o.isAmbientLight && !o.isHemisphereLight && o.parent !== G.camera) { worldLights.push([o, o.intensity]); o.intensity *= 0.15; } });
+  const knife = new THREE.Group();
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 0.006), new THREE.MeshStandardMaterial({ color: 0xd8dce0, metalness: 1, roughness: 0.18, emissive: 0x2a2a2a }));
+  blade.position.y = -0.22; knife.add(blade);
+  const smear = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.14), new THREE.MeshBasicMaterial({ color: 0x5a0000, transparent: true, opacity: 0.85 }));
+  smear.position.set(0.004, -0.3, 0.0035); knife.add(smear);
+  knife.add(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.1, 0.025), new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.8 })));
+  const arm = G.darmo.rig.arms[1] || G.darmo.rig.arms[0];
+  knife.scale.setScalar(1.3); G.darmo.rig.g.add(knife);
+  G.teleport(-1.5, 11.65, 0, 0.9, 0.95);
+  G.darmoAt(-1.5, 10.35, 0, 'hold'); G.darmo.rig.g.rotation.x = 0.28;
+  G.lookAtPoint(G.darmo.rig.head);
+  G.audio.set(G.audio.drone, 0.06, 0.5); G.audio.heartbeat(8);
+  G.ui.show(false); death.style.opacity = 0.45;
+  let t0 = G.time, phase = 0;
+  const off = G.on('tick', (dt) => {
+    const t = G.time - t0;
+    bulb.position.x = -1.5 + Math.sin(t * 1.3) * 0.35; bulbMesh.position.x = bulb.position.x;   // the bulb swings
+    bulb.position.z = 10.1 + Math.cos(t * 1.3) * 0.25; bulbMesh.position.z = bulb.position.z;
+    bulb.intensity = 4 * (0.7 + 0.3 * Math.sin(t * 9) * Math.sin(t * 2.3));
+    // the knife comes up beside his face, then down
+    // the knife: held up beside his face, turning so the blade catches the bulb, then it comes down
+    const sw = phase ? Math.abs(Math.sin(t * 7)) : 0;
+    knife.position.set(0.2 - sw * 0.15, 1.62 + Math.sin(t * 0.8) * 0.03 - sw * 0.45, 0.32 + sw * 0.4);
+    knife.rotation.set(Math.PI + 0.25 + sw * 1.2, Math.sin(t * 1.7) * 0.6, 0.35);
+    arm.ap.rotation.x = phase ? -1.1 - sw * 0.6 : -0.9;
+    G.darmo.rig.neck.rotation.z = Math.sin(t * 0.6) * 0.25;                                     // head tilts, curious
+    G.p.yaw += Math.sin(t * 13) * 0.002 * (1 + phase);                                       // struggling
+  });
+  await A(G.ui.fade(0, 900));
+  await A(G.talk('death_table', { look: G.darmo.rig.head, keepLock: true }));
+  // 3. the cut
+  phase = 1; G.lookTarget = null; G.p.pitch = 0.35;
+  for (let i = 0; i < 3; i++) {
+    G.audio.burst({ freq: 3200, q: 2.5, dur: 0.35, vol: 0.35, attack: 0.01 });
+    G.audio.sfx('scream_ghost', 0.8, 0.2 + i * 0.1); G.ui.flashRed(); G.shake = 1;
+    death.style.opacity = 0.55 + i * 0.15; G.fear = 0.5 + i * 0.2;
+    await A(G.wait(0.7));
+  }
+  G.scares.subliminal('prabo', 260);
+  await A(G.wait(0.4));
+  await A(G.ui.fade(1, 200));
+  off(); G.darmo.rig.g.remove(knife); G.darmo.rig.head.remove(mask); G.darmo.rig.g.rotation.x = 0; G.darmo.rig.neck.rotation.z = 0;
+  worldLights.forEach(([o, v]) => (o.intensity = v));
+  G.scene.remove(table, bulb, bulbMesh, under); death.style.opacity = 0; G.fear = 0;
+  G.audio.set(G.audio.drone, 0, 1);
+  await A(G.wait(1.2));
+  G.ui.show(false);
+  return id;
+}
+
+const endWith = (K, id) => finish(K, END[id].death ? 'Mati' : 'Akhir', END[id].title, END[id].desc, id);
 async function finish(K, kicker, title, sub, id) {
   const { G } = K;
   if (id) G.gotEnding(id);
@@ -682,6 +874,19 @@ async function finish(K, kicker, title, sub, id) {
   G.ui.hideCard(); G.inGame = false;
   G.ui.fade(0, 300);
   G.ui.ending(kicker, title, sub, `Jatah dimakan: ${G.eatCount()}/5 · Penghasilan: Rp ${G.state.money.toLocaleString('id-ID')}. Petunjuk: ${(G.state.clues || []).length}/4 · Akhir ditemukan: ${got}/${ENDINGS.length}.`);
-  try { localStorage.removeItem('satekulit_v1'); } catch (e) { }
+  const fl = G.state.flags || {}, path = [];
+  if (fl.read) path.push(fl.page ? 'menyobek buku kas' : 'membaca buku kas');
+  if (fl.warned) path.push('memperingatkan Sari');
+  if (fl.followed) path.push('mengikuti Darmo ke makam');
+  if (fl.gatot || fl.snitch) path.push('lapor Pak Gatot');
+  if (fl.denial === true) path.push('membuang helm'); else if (fl.denial === false) path.push('menyimpan helm');
+  if (path.length) document.getElementById('end-stats').textContent += ' Jalanmu: ' + path.join(' · ') + '.';
+  const dead = id && END[id] && END[id].death;
+  document.getElementById('btn-end-retry').hidden = !dead;
+  // a death keeps the save so the same night can be tried again
+  if (!dead) try { localStorage.removeItem('satekulit_v1'); } catch (e) { }
   return 'ended';
 }
+
+// test hooks (headless screenshots)
+export const __debug = { skinned, cardLines, endWith };

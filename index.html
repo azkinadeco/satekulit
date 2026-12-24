@@ -18,7 +18,8 @@
 <canvas id="game"></canvas>
 <div id="grain"></div>
 <div id="itch"></div>
-<div id="flash"></div>
+<div id="death"></div>
+  <div id="flash"></div>
 
 <section id="title" class="screen on">
   <div class="t-shade"></div>
@@ -32,7 +33,7 @@
       <div class="board-head"><span>MENU</span><span>WARUNG CAK DARMO</span></div>
       <button id="btn-new" class="item"><span class="nm">Mulai baru</span><i></i><span class="pr">Malam 1</span></button>
       <button id="btn-cont" class="item" hidden><span class="nm">Lanjutkan</span><i></i><span class="pr" id="cont-pr">Malam 2</span></button>
-      <button id="btn-end" class="item"><span class="nm">Akhir cerita</span><i></i><span class="pr" id="end-pr">0/6</span></button>
+      <button id="btn-end" class="item"><span class="nm">Akhir cerita</span><i></i><span class="pr" id="end-pr">0/12</span></button>
       <button id="btn-how" class="item"><span class="nm">Cara main</span><i></i><span class="pr">?</span></button>
       <button id="btn-set" class="item"><span class="nm">Pengaturan</span><i></i><span class="pr">⚙</span></button>
       <p class="board-foot">Sate kulit spesial: <s>tidak dijual</s> hanya untuk karyawan</p>
@@ -65,7 +66,7 @@
       <li>Di lapak dekat makam, <b>pompa petromaks</b> supaya tetap terang. Kalau gelap, yang di makam mendekat.</li>
       <li>Setiap malam, Cak Darmo memberimu <b>jatah</b>. Pilihanmu menentukan akhir cerita.</li>
       <li>Periksa benda di sekitarmu. Ada <b>4 petunjuk</b> tentang masa lalu Prabo. Tanpa itu, ada akhir cerita yang tidak akan terbuka.</li>
-      <li>Ada <b>6 akhir cerita</b>. Lihat menu <b>Akhir cerita</b> untuk petunjuknya.</li>
+      <li>Ada <b>12 akhir cerita</b>, termasuk 3 cara mati. Keputusan kecil (balas pesan, sobek buku, lapor polisi, ikut orang asing) mengubah jalan cerita. Lihat menu <b>Akhir cerita</b> untuk petunjuknya.</li>
     </ul>
     <button class="back">Kembali</button>
   </div>
@@ -132,7 +133,7 @@
     <h2 id="end-title"></h2>
     <p id="end-sub"></p>
     <p id="end-stats"></p>
-    <div class="menu"><button id="btn-end-menu">Menu utama</button></div>
+    <div class="menu"><button id="btn-end-retry" hidden>Ulangi malam ini</button><button id="btn-end-menu">Menu utama</button></div>
   </div>
 </section>
 

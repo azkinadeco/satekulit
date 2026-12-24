@@ -57,7 +57,7 @@ export class Cook {
       p.push(it.side || 'tanpa lontong/nasi');
       return p.join(' • ');
     }
-    if (it.type === 'skin') return 'Kulit terlipat (' + ({ kupu: 'tato kupu-kupu', singa: 'tato singa', tahilalat: 'tahi lalat', jahitan: 'bekas jahitan' })[it.mark] + ')';
+    if (it.type === 'skin') return 'Kulit terlipat (' + ({ kupu: 'tato kupu-kupu', singa: 'tato singa', tahilalat: 'tahi lalat', jahitan: 'bekas jahitan', hati: 'tato hati', parut: 'bekas luka bakar' })[it.mark] + ')';
     if (it.type === 'jatah') return 'Jatah sate';
     return '';
   }

@@ -2,36 +2,187 @@
   "_note": "One fixed voice per character. A locked entry is never changed by the generator: same engine, model, voice, style text and seed for every line, so a character sounds the same from the first night to the last. Unlocked entries are auditioned first (--audition) and then locked.",
   "D": {
     "who": "Cak Darmo",
-    "engine": "gemini", "model": "gemini-2.5-flash-preview-tts", "voice": "Algenib", "seed": 1717, "batch": 10, "prompt": "style",
+    "engine": "gemini",
+    "model": "gemini-2.5-flash-preview-tts",
+    "voice": "Algenib",
+    "seed": 1717,
+    "batch": 10,
+    "prompt": "style",
     "style": "lelaki Jawa umur 58 tahun, penjual sate, suara berat dan serak perokok, ramah di luar tapi ada nada licik dan dingin, logat Jawa Timur khas Malang yang medok, alami seperti orang asli, bukan pembaca berita",
     "locked": true,
     "lockedNote": "Matches the night 1-3 takes the player approved on 2026-12-23 (Gemini 2.5 Flash TTS, Algenib, this exact style text)."
   },
   "B": {
-    "who": "Prabo", "alias": ["T"],
-    "engine": "gemini", "model": "gemini-3.8-flash-tts", "voice": null, "seed": 2024, "batch": 8, "prompt": "tags",
-    "candidates": ["Enceladus", "Umbriel", "Achird"],
+    "who": "Prabo",
+    "alias": [
+      "T"
+    ],
+    "engine": "gemini",
+    "model": "gemini-3.8-flash-tts",
+    "voice": "Enceladus",
+    "seed": 2024,
+    "batch": 8,
+    "prompt": "tags",
+    "candidates": [
+      "Enceladus",
+      "Umbriel",
+      "Achird"
+    ],
     "describe": "pemuda Indonesia 20 tahun, mahasiswa, suara lembut dan jujur, gampang takut, natural seperti orang Jawa Timur yang bicara bahasa Indonesia sehari-hari",
-    "baseTag": { "T": "[quietly]", "B": "" },
-    "locked": false
+    "baseTag": {
+      "T": "[quietly]",
+      "B": ""
+    },
+    "locked": true,
+    "lockedNote": "Audition 2026-12-24: {\"Enceladus\":37,\"Umbriel\":32,\"Achird\":27} — Enceladus terdengar paling natural, lembut, dan jujur dengan getar rasa takut yang pas tanpa terasa berlebihan atau artifisial."
   },
-  "M": { "who": "Mita (arwah)", "engine": "gemini", "model": "gemini-3.8-flash-lite-tts", "voice": "Achernar", "seed": 31, "batch": 8, "prompt": "tags", "baseTag": "[whispering]", "locked": true },
-  "S": { "who": "Mbak Sari", "alias": ["SR"], "engine": "gemini", "model": "gemini-2.5-pro-preview-tts", "voice": "Sulafat", "seed": 41, "batch": 10, "prompt": "style",
-    "style": "perawat perempuan umur 26 dari Malang, hangat tapi cemas dan berbisik waspada, bahasa Indonesia sehari-hari dengan sedikit logat Jawa", "locked": true },
-  "A": { "who": "Andik (arwah)", "engine": "gemini", "model": "gemini-3.8-flash-lite-tts", "voice": "Zubenelgenubi", "seed": 51, "batch": 8, "prompt": "tags", "baseTag": "[whispering]", "locked": true },
-  "Y": { "who": "Mas Yogi", "alias": ["YG"], "engine": "gemini", "model": "gemini-2.5-pro-preview-tts", "voice": "Puck", "seed": 61, "batch": 10, "prompt": "style",
-    "style": "pemuda ojol umur 27 dari Malang, ceria dan cepat, logat Jawa Timur khas Malang, alami seperti orang asli", "locked": true },
-  "SL": { "who": "Pak Slamet (arwah)", "engine": "gemini", "model": "gemini-3.8-flash-lite-tts", "voice": "Orus", "seed": 71, "batch": 8, "prompt": "tags", "baseTag": "[whispering]", "locked": true },
-  "G": { "who": "Arwah tanpa wajah", "engine": "gemini", "model": "gemini-3.8-flash-lite-tts", "voice": "Sadaltager", "seed": 81, "batch": 8, "prompt": "tags", "baseTag": "[whispering]", "locked": true },
-  "GW": { "who": "Joko, sing mbaurekso", "engine": "gemini", "model": "gemini-3.8-flash-lite-tts", "voice": "Charon", "seed": 91, "batch": 8, "prompt": "tags", "baseTag": "[growling] [very slowly]", "locked": true },
-  "J": { "who": "Joko kecil", "engine": "gemini", "model": "gemini-3.8-flash-lite-tts", "voice": "Leda", "seed": 92, "batch": 8, "prompt": "tags", "baseTag": "[softly]", "locked": true },
-  "H": { "who": "Pak Hadi", "engine": "gemini", "model": "gemini-2.5-pro-preview-tts", "voice": "Schedar", "seed": 101, "batch": 10, "prompt": "style",
-    "style": "kakek tukang becak umur 65, suara tua serak dan pelan, logat Jawa Timur khas Malang yang medok, alami seperti orang asli, bukan pembaca berita", "locked": true },
-  "P": { "who": "Pak Gatot", "engine": "gemini", "model": "gemini-2.5-pro-preview-tts", "voice": "Alnilam", "seed": 111, "batch": 10, "prompt": "style",
-    "style": "polisi patroli umur 45, tegas tapi sopan, bahasa Indonesia dengan logat Jawa Timur", "locked": true },
-  "SP": { "who": "Pak Supri", "engine": "gemini", "model": "gemini-2.5-pro-preview-tts", "voice": "Achird", "seed": 121, "batch": 10, "prompt": "style",
-    "style": "sopir truk umur 40, gugup dan ketakutan, logat Jawa Timur khas Malang yang medok", "locked": true },
-  "MB": { "who": "Mbah Ginah", "engine": "gemini", "model": "gemini-2.5-pro-preview-tts", "voice": "Gacrux", "seed": 131, "batch": 10, "prompt": "style",
-    "style": "nenek sangat tua umur 85, suara lirih bergetar seperti berbisik, menyeramkan, logat Jawa Timur khas Malang yang medok", "locked": true },
-  "RADIO": { "who": "Penyiar radio", "engine": "gemini", "model": "gemini-3.1-flash-tts-preview", "voice": "Erinome", "seed": 141, "batch": 10, "prompt": "tags", "baseTag": "", "locked": true }
+  "M": {
+    "who": "Mita (arwah)",
+    "engine": "gemini",
+    "model": "gemini-3.8-flash-lite-tts",
+    "voice": "Achernar",
+    "seed": 31,
+    "batch": 8,
+    "prompt": "tags",
+    "baseTag": "[whispering]",
+    "locked": true
+  },
+  "S": {
+    "who": "Mbak Sari",
+    "alias": [
+      "SR"
+    ],
+    "engine": "gemini",
+    "model": "gemini-2.5-pro-preview-tts",
+    "voice": "Sulafat",
+    "seed": 41,
+    "batch": 10,
+    "prompt": "style",
+    "style": "perawat perempuan umur 26 dari Malang, hangat tapi cemas dan berbisik waspada, bahasa Indonesia sehari-hari dengan sedikit logat Jawa",
+    "locked": true
+  },
+  "A": {
+    "who": "Andik (arwah)",
+    "engine": "gemini",
+    "model": "gemini-3.8-flash-lite-tts",
+    "voice": "Zubenelgenubi",
+    "seed": 51,
+    "batch": 8,
+    "prompt": "tags",
+    "baseTag": "[whispering]",
+    "locked": true
+  },
+  "Y": {
+    "who": "Mas Yogi",
+    "alias": [
+      "YG"
+    ],
+    "engine": "gemini",
+    "model": "gemini-2.5-pro-preview-tts",
+    "voice": "Puck",
+    "seed": 61,
+    "batch": 10,
+    "prompt": "style",
+    "style": "pemuda ojol umur 27 dari Malang, ceria dan cepat, logat Jawa Timur khas Malang, alami seperti orang asli",
+    "locked": true
+  },
+  "SL": {
+    "who": "Pak Slamet (arwah)",
+    "engine": "gemini",
+    "model": "gemini-3.8-flash-lite-tts",
+    "voice": "Orus",
+    "seed": 71,
+    "batch": 8,
+    "prompt": "tags",
+    "baseTag": "[whispering]",
+    "locked": true
+  },
+  "G": {
+    "who": "Arwah tanpa wajah",
+    "engine": "gemini",
+    "model": "gemini-3.8-flash-lite-tts",
+    "voice": "Sadaltager",
+    "seed": 81,
+    "batch": 8,
+    "prompt": "tags",
+    "baseTag": "[whispering]",
+    "locked": true
+  },
+  "GW": {
+    "who": "Joko, sing mbaurekso",
+    "engine": "gemini",
+    "model": "gemini-3.8-flash-lite-tts",
+    "voice": "Charon",
+    "seed": 91,
+    "batch": 8,
+    "prompt": "tags",
+    "baseTag": "[growling] [very slowly]",
+    "locked": true
+  },
+  "J": {
+    "who": "Joko kecil",
+    "engine": "gemini",
+    "model": "gemini-3.8-flash-lite-tts",
+    "voice": "Leda",
+    "seed": 92,
+    "batch": 8,
+    "prompt": "tags",
+    "baseTag": "[softly]",
+    "locked": true
+  },
+  "H": {
+    "who": "Pak Hadi",
+    "engine": "gemini",
+    "model": "gemini-2.5-pro-preview-tts",
+    "voice": "Schedar",
+    "seed": 101,
+    "batch": 10,
+    "prompt": "style",
+    "style": "kakek tukang becak umur 65, suara tua serak dan pelan, logat Jawa Timur khas Malang yang medok, alami seperti orang asli, bukan pembaca berita",
+    "locked": true
+  },
+  "P": {
+    "who": "Pak Gatot",
+    "engine": "gemini",
+    "model": "gemini-2.5-pro-preview-tts",
+    "voice": "Alnilam",
+    "seed": 111,
+    "batch": 10,
+    "prompt": "style",
+    "style": "polisi patroli umur 45, tegas tapi sopan, bahasa Indonesia dengan logat Jawa Timur",
+    "locked": true
+  },
+  "SP": {
+    "who": "Pak Supri",
+    "engine": "gemini",
+    "model": "gemini-2.5-pro-preview-tts",
+    "voice": "Achird",
+    "seed": 121,
+    "batch": 10,
+    "prompt": "style",
+    "style": "sopir truk umur 40, gugup dan ketakutan, logat Jawa Timur khas Malang yang medok",
+    "locked": true
+  },
+  "MB": {
+    "who": "Mbah Ginah",
+    "engine": "gemini",
+    "model": "gemini-2.5-pro-preview-tts",
+    "voice": "Gacrux",
+    "seed": 131,
+    "batch": 10,
+    "prompt": "style",
+    "style": "nenek sangat tua umur 85, suara lirih bergetar seperti berbisik, menyeramkan, logat Jawa Timur khas Malang yang medok",
+    "locked": true
+  },
+  "RADIO": {
+    "who": "Penyiar radio",
+    "engine": "gemini",
+    "model": "gemini-3.1-flash-tts-preview",
+    "voice": "Erinome",
+    "seed": 141,
+    "batch": 10,
+    "prompt": "tags",
+    "baseTag": "",
+    "locked": true
+  }
 }

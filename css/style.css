@@ -160,3 +160,8 @@ body.big #dlg-text{font-size:21px}body.big #caption,body.big #objective{font-siz
 #pause,#ending{z-index:38}
 
 .ph-img{display:block;width:100%;max-width:220px;border-radius:6px;margin-top:4px;filter:contrast(1.1) saturate(.8)}
+
+.ph-replies{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.ph-replies button{background:#1d3a2c;color:#dfe;border:1px solid #3f7a5a;border-radius:14px;padding:9px 12px;font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.ph-replies button:hover,.ph-replies button:focus-visible{background:#2a5a40;outline:none}
+#death{position:fixed;inset:0;z-index:33;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(120,0,0,0) 30%,rgba(110,0,0,.75) 75%,#200 100%);transition:opacity .25s}

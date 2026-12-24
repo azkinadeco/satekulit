@@ -434,6 +434,158 @@ export const S = {
     ['MB', 'Putuku... endi putuku, Le?', 'cold'],
   ],
 
+
+  // ---------------- v4 · BRANCHES ----------------
+  // Malam 3 · gudang
+  n3_tear: [['T', 'Kusobek halaman itu pelan-pelan. Kulipat. Kuselipkan di dompet.', 'nervous']],
+  n3_leave_page: [['T', 'Kukembalikan bukunya persis seperti tadi. Jangan sampai dia curiga.', 'nervous']],
+  n3_whistle: [['T', 'Siulan. Dari ujung gang. Lagu campursari. Dia pulang.', 'scared']],
+  n3_back_page: [
+    ['D', 'Gak onok opo-opo, ta, Le?', 'cold'],
+    ['B', 'Ng... nggak, Cak.'],
+    ['D', 'Kok klambimu ambune gudang?', 'cold'],
+    ['D', 'Yo wis. Kerjo maneh.', 'cold'],
+  ],
+  // death in the gudang
+  death_grab: [
+    ['D', 'Le.', 'cold'],
+    ['D', 'Ayas wis ngomong. Ojok mlebu gudang.', 'cold'],
+  ],
+  death_table: [
+    ['T', 'Aku nggak bisa gerak. Tangan dan kakiku diikat ke meja.', 'panic'],
+    ['D', 'Ssst. Ojok obah, Le. Kulit enom iku gampang suwek.', 'cold'],
+    ['T', 'Cak... tolong, Cak... aku nggak bilang siapa-siapa!', 'panic'],
+    ['D', 'Pelanggan sesuk mesti seneng. Kenyal.', 'warm'],
+  ],
+  end_stok: [
+    ['N', 'Malam berikutnya, warung sate kulit di Gang Kenari buka seperti biasa.'],
+    ['N', 'Pegawai baru datang dari grup loker kampus. Namanya Dimas.'],
+    ['D', 'Lho, iki Dimas, ta? Ayo, Le, mlebu. Celuk Cak wae.', 'warm'],
+    ['N', 'Di dinding, poster baru: PRABO, 20 th, mahasiswa. Bekas luka kecil di dagu.'],
+    ['N', 'Malam itu, salah satu tusuk sate kulit punya bekas luka kecil.'],
+  ],
+  // Malam 3 · balasan ke Sari
+  sari_warned: [['T', 'Kalau namanya di buku itu, berarti dia yang berikutnya.', 'nervous']],
+  // Malam 4 · Pak Supri
+  supri_offer: [
+    ['SP', 'Mas. Rungokno aku.', 'quiet'],
+    ['SP', 'Iki dudu panggonan dodolan. Melu aku ae. Tak terno nang kota. Truk e nang ngarep.', 'quiet'],
+  ],
+  supri_ride: [
+    ['N', 'Kabin truk itu bau solar dan bunga melati.'],
+    ['SP', 'Wis, Mas. Ojok noleh mburi yo.', 'quiet'],
+    ['T', 'Di kaca spion, bak truknya penuh bungkusan kain putih. Diikat di kepala dan kaki.', 'scared'],
+    ['SP', 'Iku muatanku. Saben bengi aku liwat kene. Saben bengi aku nabrak tembok makam iku.', 'cold'],
+    ['T', 'Pak... remnya, Pak! Pak Supri!', 'panic'],
+  ],
+  end_tumpangan: [
+    ['N', 'Pagi harinya, warga menemukan bangkai truk di tembok Makam Kalisari.'],
+    ['N', 'Truk itu sudah berkarat. Polisi bilang kecelakaannya terjadi tahun 2009. Sopirnya meninggal di tempat.'],
+    ['N', 'Tapi di kursi penumpang ada seorang pemuda. Masih hangat. Tanpa kulit.'],
+    ['D', 'Wis tak omongi, Le. Pelanggane teko dhewe.', 'cold'],
+    ['N', 'Di kursi sopir, hanya kain kafan. Terlipat rapi.'],
+  ],
+  // Malam 5 · Pak Gatot
+  gatot_report_page: [
+    ['B', 'Pak. Saya punya bukti. Ini halaman dari buku kas Cak Darmo.', 'whisper'],
+    ['P', 'Andik. Selasa Kliwon. Lunas...', 'quiet'],
+    ['P', 'Andik Saputra iku ponakanku, Mas. Setahun aku nggoleki.', 'sad'],
+    ['P', 'Ojok ngomong sopo-sopo. Jumat Kliwon, aku teko. Kowe cukup bengok.', 'cold'],
+  ],
+  gatot_report_nopage: [
+    ['B', 'Pak... Cak Darmo... kulit itu... itu kulit orang.', 'whisper'],
+    ['P', 'Buktine opo, Mas?', 'cold'],
+    ['B', 'Saya... belum punya.', 'quiet'],
+    ['P', 'Yo wis. Tak catet.', 'cold'],
+    ['T', 'Dia tidak mencatat apa-apa. Dia menoleh ke Cak Darmo. Cak Darmo mengangguk.', 'scared'],
+  ],
+  n5_langganan: [
+    ['D', 'Kowe lapor Gatot, Le?', 'cold'],
+    ['D', 'Gatot iku langgananku sepuluh taun. Saben Kemis, kulit setengah kilo.', 'cold'],
+    ['D', 'Gak usah ngenteni Jumat Kliwon.', 'cold'],
+  ],
+  end_langganan: [
+    ['N', 'Laporan orang hilang atas nama Prabo tidak pernah diproses.'],
+    ['N', 'Penyidiknya menutup berkas itu sendiri, dua hari kemudian.'],
+    ['N', 'Kamis malam, seorang polisi mampir ke Gang Kenari. Seperti biasa.'],
+    ['P', 'Sate kulit siji, Cak. Kacang, lontong.', 'warm'],
+    ['P', 'Kulitnya enak. Kenyal sekali.', 'warm'],
+  ],
+  // Malam 5 · helm
+  n5_keep: [['T', 'Aku harus berhenti lari. Kubawa helm itu.', 'quiet']],
+  n5_deny: [
+    ['T', 'Bukan. Ini bukan helmku. Stiker kampus itu dipakai ribuan orang.', 'nervous'],
+    ['T', 'Kulempar ke selokan. Airnya membawanya pergi. Aku nggak ingat apa-apa. Aku nggak ingat.', 'quiet'],
+  ],
+  // Malam 5 · Sari selamat → Pak Hadi
+  n5_poster_hadi: [['T', 'Poster baru. Basah. Pak Hadi. Becaknya masih terparkir di mulut gang.', 'scared']],
+  gatot_order_w: [
+    ['P', 'Malam, Mas. Saya Gatot, patroli. Sate kulit satu, kacang, lontong.'],
+    ['P', 'Ada dua laporan orang hilang. Ojol, Yogi Pratama. Dan tukang becak, Pak Hadi.'],
+    ['P', 'Dua-duanya sering makan di sini.'],
+  ],
+  n5_eat_h: [
+    ['T', 'Ada bekas luka bakar di potongan itu. Pak Hadi pernah cerita, lengannya kena minyak waktu muda.', 'scared'],
+    ['T', 'Dia yang bilang aku jangan lama-lama di sini. Dan aku menelannya.', 'crying'],
+    ['G', 'Le... wis tak omongi...', 'whisper'],
+  ],
+  n5_toss_h: [
+    ['T', 'Bekas luka bakar. Pak Hadi.', 'scared'],
+    ['T', 'Kusimpan di saku. Maaf, Pak. Harusnya aku dengar.', 'sad'],
+  ],
+  hd6: [['G', 'Lenganku... bekas lenga panas...', 'whisper']],
+  // Malam 6 · Sari datang
+  n6_sari: [
+    ['S', 'Prabo!', 'panic'],
+    ['S', 'Aku nggak ke Surabaya. Aku ngikutin kamu dari tadi.', 'quiet'],
+    ['S', 'Sekarang bilang. Di depan dia. Di depan Mita.', 'cold'],
+  ],
+  n6_confess_sari: [
+    ['S', 'Aku tahu, Bo. Aku tahu dari malam pertama.', 'cold'],
+    ['S', 'Namaku ada di buku itu. Cak Darmo mau mencoretnya, asal aku bawa orang yang nabrak adikku.', 'cold'],
+    ['S', 'Aku yang nyebar lowongan itu di grup kampusmu.', 'cold'],
+    ['D', 'Wis, Nduk. Utangmu lunas.', 'warm'],
+  ],
+  end_kakak: [
+    ['N', 'Tangan hitam yang besar menahan bahu Prabo dari belakang. Tidak menyakitinya. Hanya menahannya.'],
+    ['S', 'Dia nggak akan makan kamu, Bo. Kamu cuma akan di sini. Selamanya.', 'cold'],
+    ['S', 'Mita, ini buat kamu.', 'crying'],
+    ['N', 'Setahun kemudian. Warung sate kulit di Gang Kenari buka lagi.'],
+    ['N', 'Penjualnya pemuda pucat yang tidak pernah bicara. Di bangku depan, seorang perawat selalu memesan satu porsi. Tidak pernah dimakan.'],
+  ],
+  // Malam 6 · Pak Gatot datang
+  n6_gatot: [
+    ['B', 'Pak Gatot! SEKARANG!', 'panic'],
+    ['N', 'Senter menyorot dari balik nisan. Tiga. Empat. Suara radio polisi.'],
+    ['P', 'Darmo! Angkat tangan!', 'angry'],
+    ['D', 'Gatot?! Kowe... kowe langgananku!', 'angry'],
+    ['P', 'Andik iku ponakanku, Darmo.', 'cold'],
+  ],
+  end_saksi: [
+    ['N', 'Cak Darmo ditangkap subuh itu. Dua puluh tiga kantong kulit ditemukan di freezernya.'],
+    ['N', 'Di dasar freezer, polisi juga menemukan helm retak. Stiker kampus. Darah kering.'],
+    ['P', 'Motor matic ireng. Gang Kenari. Empat belas Agustus.', 'cold'],
+    ['P', 'Kowe yo melu, Mas.', 'cold'],
+    ['N', 'Empat puluh hari kemudian, sel Cak Darmo ditemukan kosong. Hanya kulitnya, terlipat di atas tikar.'],
+    ['N', 'Di sel sebelah, Prabo mendengar bisikan dari balik tembok.'],
+    ['D', 'Le... jatahmu.', 'whisper'],
+  ],
+  // Malam 6 · menyangkal lalu lari → ulang
+  n6_deny: [
+    ['T', 'Aku nggak salah. Aku nggak ingat apa-apa. Aku NGGAK INGAT APA-APA!', 'panic'],
+  ],
+  ulang_meet: [
+    ['D', 'Lho, iki Prabo, ta? Ayo, Le, mlebu.', 'warm'],
+    ['D', 'Malam pertama maneh, yo?', 'cold'],
+    ['D', 'Iki sing kaping pitu, Le. Kowe mesti lali.', 'cold'],
+  ],
+  end_ulang: [
+    ['N', 'Malang. Musim hujan.'],
+    ['T', 'Namaku Prabo. Mahasiswa rantau dari Kediri. Kiriman dari rumah telat tiga bulan.', 'quiet'],
+    ['N', 'Di dinding gang ada tujuh poster orang hilang. Semuanya bernama Prabo.'],
+    ['T', 'Agustus kemarin aku sempat narik ojol. Aku nggak terlalu ingat kenapa berhenti.', 'quiet'],
+  ],
+
   // ---------------- small reusable lines ----------------
   marked_served: [['G', 'Iki... iki kulite sopo?!']],
   itch: [['T', 'Gatal. Kulitku gatal sekali.']],
@@ -464,9 +616,22 @@ export const PHONE = {
     ['Mbak Sari', 'Prabo, aku harus jujur. Mita itu adikku.'],
     ['Mbak Sari', 'Aku kerja dekat warung itu karena aku nyari siapa yang nabrak dia. Dan aku sudah tahu.'],
     ['Mbak Sari', 'Besok pagi aku ke polisi. Kamu ikut, atau aku bawa namamu sendiri.'],
-    ['Cak Darmo', 'Sesuk lapak pindah. Tak kirim lokasine.'],
   ],
   after3_ate: [['+62 8xx', 'kami menunggu di dalam kamu']],
+  after4_w: [
+    ['Mbak Sari', 'Aku di Surabaya. Aman. Makasih, Bo.'],
+    ['Mbak Sari', 'Tapi Pak Hadi nggak pulang dari kemarin. Becaknya ketemu di Gang Kenari.'],
+    ['Mbak Sari', 'Kita belum selesai. Soal 14 Agustus.'],
+  ],
+  after3_warn: [
+    ['Mbak Sari', 'Hah? Namaku?'],
+    ['Mbak Sari', 'Oke. Aku pergi malam ini. Ke Surabaya dulu.'],
+    ['Mbak Sari', 'Tapi urusan kita belum selesai, Bo.'],
+  ],
+  after3_plead: [
+    ['Mbak Sari', 'Besok jam 8. Depan Polsek Klojen.'],
+    ['+62 8xx', 'dia nggak akan sampai'],
+  ],
   after4: [
     ['Prabo', 'Mbak Sari? Jadi ke polisi?'],
     ['Prabo', 'Mbak?'],

@@ -489,6 +489,7 @@ class Game {
   }
 
   bindMenus() {
+    const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
     const show = (id, on) => $(id).classList.toggle('on', on);
     const sv = store.get();
     if (sv && sv.night > 1 && sv.night <= 6) { $('btn-cont').hidden = false; $('cont-pr').textContent = 'Malam ' + sv.night; }
@@ -496,8 +497,8 @@ class Game {
     $('btn-end').onclick = () => {
       const g = this.endingsGot();
       $('end-list').innerHTML = ENDINGS.map((e, i) => g.includes(e.id)
-        ? `<li class="got"><b>${['I', 'II', 'III', 'IV', 'V', 'VI'][i]}</b><div><h3>${e.title}</h3><p>${e.desc}</p></div></li>`
-        : `<li><b>${['I', 'II', 'III', 'IV', 'V', 'VI'][i]}</b><div><h3>? ? ?</h3><p>Petunjuk: ${e.hint}</p></div></li>`).join('');
+        ? `<li class="got"><b>${ROMAN[i]}</b><div><h3>${e.title}</h3><p>${e.desc}</p></div></li>`
+        : `<li><b>${ROMAN[i]}</b><div><h3>? ? ?</h3><p>Petunjuk: ${e.hint}</p></div></li>`).join('');
       show('endings', true);
     };
     $('btn-new').onclick = () => { this.audio.unlock(); this.state = { night: 1, ate: [false, false, false, false, false], money: 0, clues: [], flags: {} }; this.startNight(0); };
@@ -520,6 +521,8 @@ class Game {
     $('btn-restart').onclick = () => { this.pause(false); this.startNight(this.state.night); };
     $('btn-menu').onclick = () => { location.reload(); };
     $('btn-end-menu').onclick = () => { location.reload(); };
+    // death endings keep the save: try the same night again
+    $('btn-end-retry').onclick = () => { $('ending').classList.remove('on'); const s = store.get(); if (s) $('btn-cont').onclick(); else location.reload(); };
   }
   pause(on) {
     if (!this.inGame) return;

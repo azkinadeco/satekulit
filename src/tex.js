@@ -320,6 +320,10 @@ export function drawMark(g, mark, w, h, a = 0.85) {
     g.fillStyle = '#2a1a12'; g.beginPath(); g.arc(cx + 4, cy, 3.5, 0, 7); g.fill();
   } else if (mark === 'hati') { // small heart tattoo
     g.beginPath(); g.moveTo(cx, cy + 6); g.bezierCurveTo(cx - 10, cy - 1, cx - 5, cy - 9, cx, cy - 3); g.bezierCurveTo(cx + 5, cy - 9, cx + 10, cy - 1, cx, cy + 6); g.stroke();
+  } else if (mark === 'parut') { // old burn scar: shiny pink blotch
+    g.fillStyle = '#c87a78'; g.globalAlpha = a * 0.7; g.beginPath();
+    for (let i = 0; i < 14; i++) { const a2 = i / 14 * 6.28, r = 7 + Math.sin(i * 2.7) * 3; g.lineTo(cx + Math.cos(a2) * r * 1.3, cy + Math.sin(a2) * r * 0.8); }
+    g.closePath(); g.fill(); g.globalAlpha = a; g.strokeStyle = '#8a4a46'; g.stroke();
   } else if (mark === 'jahitan') { // stitched scar
     g.strokeStyle = '#6d2a24'; g.beginPath(); g.moveTo(cx - 10, cy); g.lineTo(cx + 10, cy + 2); g.stroke();
     for (let i = -8; i <= 8; i += 4) { g.beginPath(); g.moveTo(cx + i, cy - 3); g.lineTo(cx + i + 1, cy + 4); g.stroke(); }

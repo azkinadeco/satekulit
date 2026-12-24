@@ -63,20 +63,38 @@ export class UI {
   }
   hideCard() { $('card').classList.add('off'); }
 
-  async phone(msgs, time) {
-    const p = $('phone'), box = $('ph-msgs');
+  // replies: optional reply buttons; follow(i) returns extra messages shown after the reply
+  async phone(msgs, time, replies, follow) {
+    const p = $('phone'), box = $('ph-msgs'), close = $('ph-close');
     p.classList.remove('off'); box.innerHTML = ''; $('ph-time').textContent = time || '04:12';
-    for (const [from, text] of msgs) {
-      await wait(900);
-      const d = document.createElement('div');
-      d.className = 'msg' + (from === 'Prabo' ? ' me' : '') + (from.startsWith('+62') ? ' creep' : '');
-      const s = document.createElement('small'); s.textContent = from; d.appendChild(s);
-      if (text && text.img) { const im = document.createElement('img'); im.src = text.img; im.className = 'ph-img'; d.appendChild(im); }
-      else d.appendChild(document.createTextNode(text));
-      box.appendChild(d); box.scrollTop = box.scrollHeight;
+    const add = async (list) => {
+      for (const [from, text] of list) {
+        await wait(900);
+        const d = document.createElement('div');
+        d.className = 'msg' + (from === 'Prabo' ? ' me' : '') + (from.startsWith('+62') ? ' creep' : '');
+        const s = document.createElement('small'); s.textContent = from; d.appendChild(s);
+        if (text && text.img) { const im = document.createElement('img'); im.src = text.img; im.className = 'ph-img'; d.appendChild(im); }
+        else d.appendChild(document.createTextNode(text));
+        box.appendChild(d); box.scrollTop = box.scrollHeight;
+      }
+    };
+    await add(msgs);
+    let pick = -1;
+    if (replies && replies.length) {
+      close.style.visibility = 'hidden';
+      const wrap = document.createElement('div'); wrap.className = 'ph-replies';
+      pick = await new Promise(res => replies.forEach((r, i) => {
+        const b = document.createElement('button'); b.textContent = r;
+        b.addEventListener('click', (e) => { e.stopPropagation(); res(i); });
+        wrap.appendChild(b);
+      }) || (box.appendChild(wrap), box.scrollTop = box.scrollHeight));
+      wrap.remove();
+      await add([['Prabo', replies[pick]], ...((follow && follow(pick)) || [])]);
+      close.style.visibility = '';
     }
-    await new Promise(r => $('ph-close').onclick = (e) => { e.stopPropagation(); r(); });
+    await new Promise(r => close.onclick = (e) => { e.stopPropagation(); r(); });
     p.classList.add('off');
+    return pick;
   }
 
   // ---------- HUD ----------
