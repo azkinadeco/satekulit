@@ -218,13 +218,20 @@ async function gemText(parts, json = true) {
   return null;
 }
 async function transcribe(clips) {
-  if (clips.length > 16) {   // long takes: transcribe in pieces
+  if (clips.length > 5) {   // the model miscounts long lists of clips: 5 at a time
     const out = [];
-    for (let s = 0; s < clips.length; s += 16) { const r = await transcribe(clips.slice(s, s + 16)); if (!r) return null; out.push(...r); }
+    for (let s = 0; s < clips.length; s += 5) { const r = await transcribe(clips.slice(s, s + 5)); if (!r) return null; out.push(...r); }
     return out;
   }
-  const parts = [{ text: `Berikut ${clips.length} klip suara berbahasa Indonesia/Jawa, berurutan. Tuliskan apa yang diucapkan di setiap klip, kata per kata. Jawab JSON array berisi ${clips.length} string, tanpa penjelasan.` }];
-  for (const c of clips) parts.push({ inlineData: { mimeType: 'audio/wav', data: wav(c).toString('base64') } });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const r = await transcribeOnce(clips);
+    if (r && r.length === clips.length) return r;
+  }
+  return null;
+}
+async function transcribeOnce(clips) {
+  const parts = [{ text: `Berikut ${clips.length} klip suara berbahasa Indonesia/Jawa, berurutan. Tuliskan apa yang diucapkan di setiap klip, kata per kata. Jawab JSON array berisi TEPAT ${clips.length} string (satu per klip, string kosong kalau klip diam), tanpa penjelasan.` }];
+  clips.forEach((c, i) => { parts.push({ text: `Klip ${i + 1}:` }); parts.push({ inlineData: { mimeType: 'audio/wav', data: wav(c).toString('base64') } }); });
   const r = await gemText(parts);
   return Array.isArray(r) ? r : null;
 }
@@ -243,21 +250,27 @@ async function runSpeaker(lk, list) {
     else if (args.includes('--legacy-takes') && fs.existsSync(legacy)) pcm = new Int16Array(new Uint8Array(fs.readFileSync(legacy)).buffer);
     else pcm = await tts(L, promptFor(L, chunk));
     fs.writeFileSync(takeF, Buffer.from(pcm.buffer));
-    const segs = segmentsAll(pcm);
-    if (segs.length < chunk.length) { console.log(`   only ${segs.length} pieces for ${chunk.length} lines, retry later`); continue; }
-    const heard = await transcribe(segs.map(([a, b]) => pcm.subarray(a, b)));
-    if (!heard) { console.log('   no transcript: nothing accepted'); continue; }
-    const runs = align(chunk.map(j => j.text), heard);
-    chunk.forEach((j, k) => {
-      const [r0, r1] = runs[k];
-      const said = heard.slice(r0, r1).join(' '), sim = similarity(j.text, said), ok = sim >= 0.6 && recall(j.text, said) >= 0.75;
-      const clip = normalize(pcm.slice(segs[r0][0], segs[r1 - 1][1]));
-      if (ok) fs.writeFileSync(path.join(OUT, `${j.id}.mp3`), mp3(clip));
-      MAN[j.id] = ok ? { h: j.h, v: voiceId(L), ok: true, dur: +(clip.length / 24000).toFixed(2) } : { ...(MAN[j.id] || {}), lastFail: +sim.toFixed(2) };
-      console.log(`   ${ok ? 'ok ' : 'BAD'} ${j.id} ${(clip.length / 24000).toFixed(1)}s sim=${sim.toFixed(2)}  "${j.text.slice(0, 50)}"${ok ? '' : '  heard: "' + said.slice(0, 50) + '"'}`);
-    });
+    await cutAndSave(L, chunk, pcm);
     saveMan();
   }
+}
+
+async function cutAndSave(L, chunk, pcm) {
+    const segs = segmentsAll(pcm);
+    if (segs.length < chunk.length) { console.log(`   only ${segs.length} pieces for ${chunk.length} lines, retry later`); return; }
+    const heard = await transcribe(segs.map(([a, b]) => pcm.subarray(a, b)));
+    if (!heard || heard.length !== segs.length) { console.log('   transcript does not match the pieces: nothing accepted'); return; }
+    const runs = align(chunk.map(j => j.text), heard);
+    const clips = runs.map(([r0, r1]) => normalize(pcm.slice(segs[r0][0], segs[r1 - 1][1])));
+    // second check on the finished clips: each must say its own line
+    const check = await transcribe(clips);
+    chunk.forEach((j, k) => {
+      const said = check && check.length === clips.length ? check[k] || '' : '';
+      const sim = similarity(j.text, said), ok = sim >= 0.6 && recall(j.text, said) >= 0.75;
+      if (ok) fs.writeFileSync(path.join(OUT, `${j.id}.mp3`), mp3(clips[k]));
+      MAN[j.id] = ok ? { h: j.h, v: voiceId(L), ok: true, dur: +(clips[k].length / 24000).toFixed(2) } : { ...(MAN[j.id] || {}), lastFail: +sim.toFixed(2) };
+      console.log(`   ${ok ? 'ok ' : 'BAD'} ${j.id} ${(clips[k].length / 24000).toFixed(1)}s sim=${sim.toFixed(2)}  "${j.text.slice(0, 50)}"${ok ? '' : '  heard: "' + said.slice(0, 50) + '"'}`);
+    });
 }
 
 async function audition() {
@@ -309,6 +322,13 @@ async function once() {
   return status();
 }
 if (args.includes('--status')) { status(); process.exit(0); }
+// --recut=<take file in scripts/takes>:<speaker>:<id,id,...>  re-cut a recorded take for exactly these lines (no TTS)
+if (arg('recut')) {
+  const [f, lk, ids] = arg('recut').split(':');
+  const chunk = ids.split(',').map(id => { const m = id.match(/^(.*)_(\d+)$/), l = S[m[1]][+m[2]]; return { id, key: m[1], i: +m[2], who: l[0], text: l[1], emo: l[2], lk, h: lineHash(l[0], l[1]) }; });
+  await cutAndSave(LOCK[lk], chunk, new Int16Array(new Uint8Array(fs.readFileSync(path.join(TAKES, f))).buffer));
+  saveMan(); process.exit(0);
+}
 // --verify: transcribe every clip this pipeline made and reject the ones that do not say their line
 if (args.includes('--verify')) {
   const ids = Object.keys(MAN).filter(id => MAN[id].ok && (!ONLY.length || ONLY.some(k => id.startsWith(k))) && (args.includes('--all') || /^gemini:/.test(MAN[id].v)));
