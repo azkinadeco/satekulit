@@ -1,7 +1,7 @@
 // SATE KULIT — engine: renderer, player, input, NPCs, interaction, game API for the story.
 import * as THREE from 'three';
 import { buildWorld } from './world.js';
-import { makeHuman, poseStand, poseSit, makeSkinSheet, rippleSkin } from './npc.js';
+import { makeHuman, poseStand, poseSit, lookNeck, makeSkinSheet, rippleSkin } from './npc.js';
 import { Audio } from './audio.js';
 import { UI } from './ui.js';
 import { Cook, plateMesh } from './cook.js';
@@ -141,14 +141,15 @@ class Game {
 
   // ---------------- characters ----------------
   makeDarmo() {
-    const rig = makeHuman({ glb: 'shopkeeper', height: 1.70, shirt: '#d9d6c8', sleeveless: true, pants: '#3a2a4a', sarung: '#5a3a6a', skin: '#a8714c', hat: 'peci', face: { mustache: true, old: true }, belly: true, seed: 7 });
+    const rig = makeHuman({ glb: 'javanese_man', height: 1.72, shirt: '#d9d6c8', sleeveless: true, pants: '#3a2a4a', sarung: '#5a3a6a', skin: '#a8714c', hat: 'peci', face: { mustache: true, old: true }, belly: true, seed: 7 });
     this.scene.add(rig.g);
     this.darmo = { rig, mode: 'stand', target: null, onArrive: null, visible: true };
     rig.g.position.set(-2.4, 0, 6.4); rig.g.rotation.y = Math.PI;
-    // cigarette ember
-    const cig = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.06), new THREE.MeshBasicMaterial({ color: 0xff5a1a }));
-    if (rig.isGLB) { cig.position.set(0.03, 1.52, 0.13); rig.g.add(cig); }
-    else { cig.position.set(0.04, 0.12, 0.17); rig.neck.add(cig); }
+    // cigarette ember (procedural Darmo only; GLB Darmo has animated head)
+    if (!rig.isGLB) {
+      const cig = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.06), new THREE.MeshBasicMaterial({ color: 0xff5a1a }));
+      cig.position.set(0.04, 0.12, 0.17); rig.neck.add(cig);
+    }
     this.setIt(rig.g, { label: () => this.darmoTalk ? null : 'Bicara dengan Cak Darmo', act: () => this.talkDarmo() });
   }
   async talkDarmo() {
@@ -271,7 +272,7 @@ class Game {
       } else if (c.state !== 'gone') {
         if (c.def.standing) poseStand(c.rig, c.rig.t, 0); else poseSit(c.rig, c.rig.t, false);
         if (c.state === 'ordered') c.wait += dt;
-        if (c.def.watch) { const h = c.rig.neck; const a = Math.atan2(this.p.x - g.position.x, this.p.z - g.position.z) - g.rotation.y; h.rotation.y = THREE.MathUtils.clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1.2, 1.2); }
+        if (c.def.watch) { const a = Math.atan2(this.p.x - g.position.x, this.p.z - g.position.z) - g.rotation.y; lookNeck(c.rig, THREE.MathUtils.clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1.2, 1.2)); } else lookNeck(c.rig, 0);
       }
       if (c.def.flayedGhost) { c.rig.g.position.y = Math.sin(c.rig.t * 1.3) * 0.01; }
       if (c.rig.ghostKind && c.state !== 'walk' && c.state !== 'leave') twitch(c.rig, c.rig.t, 0.8);
@@ -294,8 +295,8 @@ class Game {
       if (d.mode !== 'walk' && d.mode !== 'sit' && !this.p.lock) {
         // Darmo keeps an eye on you
         const g = d.rig.g, a = Math.atan2(this.p.x - g.position.x, this.p.z - g.position.z) - g.rotation.y;
-        d.rig.neck.rotation.y = THREE.MathUtils.clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1, 1);
-      }
+        lookNeck(d.rig, THREE.MathUtils.clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1, 1));
+      } else lookNeck(d.rig, 0);
     }
     if (this.skins) for (const s of this.skins) rippleSkin(s, dt, 1);
   }

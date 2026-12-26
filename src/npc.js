@@ -107,6 +107,7 @@ export function poseStand(rig, t, walk = 0) {
     rig.model.position.y = 0;
     rig.play(walk > 0.5 ? 'walk' : (rig.talking ? 'talk' : 'idle'), walk > 0.5 ? 1.05 : 1);
     rig.mixer.update(dt);
+    rig.applyLook();
     return;
   }
   const sw = Math.sin(t * 7) * 0.55 * walk;
@@ -124,24 +125,15 @@ export function poseSit(rig, t, eating = false) {
     const dt = rig._lastT == null ? 0.016 : Math.max(0, Math.min(0.1, t - rig._lastT));
     rig._lastT = t;
     if (rig.actions.sit) {
-      rig.model.position.y = -0.02;
+      rig.model.position.y = 0;
       rig.play('sit', 1);
       rig.mixer.update(dt);
     } else {
-      rig.model.position.y = -0.44;
+      rig.model.position.y = -0.38;
       rig.play(rig.talking ? 'talk' : 'idle', 1);
       rig.mixer.update(dt);
-      // Bend hips and knees forward for seated bench pose
-      for (const l of rig.legs) {
-        if (l.lp) l.lp.rotation.x = -Math.PI * 0.48;
-        if (l.knee) l.knee.rotation.x = Math.PI * 0.48;
-      }
-      if (eating && rig.arms[1]?.ap) {
-        const e = Math.max(0, Math.sin(t * 3));
-        rig.arms[1].ap.rotation.x -= 0.45 + e * 0.35;
-        rig.arms[1].el.rotation.x -= 0.6 + e * 0.45;
-      }
     }
+    rig.applyLook();
     return;
   }
   rig.hips.position.y = 0.47;
@@ -151,6 +143,11 @@ export function poseSit(rig, t, eating = false) {
   rig.arms[0].ap.rotation.x = -0.6; rig.arms[0].el.rotation.x = -0.7;
   rig.arms[1].ap.rotation.x = -0.6 - e * 0.6; rig.arms[1].el.rotation.x = -0.9 - e * 0.9;
   rig.neck.rotation.x = eating ? 0.25 - e * 0.15 : Math.sin(t * 0.7) * 0.05;
+}
+
+export function lookNeck(rig, yaw) {
+  if (rig.isGLB) { rig.lookYaw = yaw; }
+  else if (rig.neck) { rig.neck.rotation.y = yaw; }
 }
 
 // ---- ghostly peeled skin that floats and ripples ----

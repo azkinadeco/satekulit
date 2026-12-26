@@ -5,7 +5,7 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 const MANIFEST = {
   // Characters
-  shopkeeper: 'assets/models/chars/shopkeeper.glb',
+  javanese_man: 'assets/models/chars/javanese_man.glb',
   ojol_rider: 'assets/models/chars/ojol_rider.glb',
   ojol_rider_no_jacket: 'assets/models/chars/ojol_rider_no_jacket.glb',
   villager_man: 'assets/models/chars/villager_man.glb',
@@ -46,14 +46,14 @@ const loader = new GLTFLoader();
 const isMob = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 
 const BOOT_DESKTOP = [
-  'shopkeeper', 'wooden_table', 'plastic_stool', 'potted_plant', 'chili_sauce',
+  'javanese_man', 'ojol_rider', 'wooden_table', 'plastic_stool', 'potted_plant', 'chili_sauce',
   'utility_pole', 'underbone_motorcycle', 'becak', 'angkot', 'guard_post',
   'standing_mirror', 'goods_sack', 'wooden_crate', 'ojol_helmet', 'ojol_jacket_bomber',
   'colonial_long_block', 'colonial_corner_building', 'colonial_house',
   'bamboo_clump', 'banana_plant', 'grass_clump', 'boulders',
 ];
 const BOOT_MOBILE = [
-  'shopkeeper', 'wooden_table', 'plastic_stool', 'potted_plant', 'chili_sauce',
+  'javanese_man', 'ojol_rider', 'wooden_table', 'plastic_stool', 'potted_plant', 'chili_sauce',
   'utility_pole', 'underbone_motorcycle', 'becak', 'angkot', 'guard_post',
   'standing_mirror', 'goods_sack', 'wooden_crate', 'ojol_helmet',
 ];
@@ -106,7 +106,7 @@ export function cloneModel(key, opts = {}) {
   const gltf = CACHE.get(key);
   if (!gltf) return null;
   const isSkinned = gltf.animations?.length > 0 || key in {
-    shopkeeper: 1, ojol_rider: 1, ojol_rider_no_jacket: 1, villager_man: 1,
+    javanese_man: 1, ojol_rider: 1, ojol_rider_no_jacket: 1, villager_man: 1,
     javanese_woman: 1, villager_woman: 1, farmer: 1, police_officer: 1,
   };
   const model = isSkinned ? cloneSkinned(gltf.scene) : gltf.scene.clone(true);
@@ -199,6 +199,11 @@ export function makeGLBHuman(charKey, o = {}) {
   for (const clip of gltf.animations || []) {
     actions[clip.name] = mixer.clipAction(clip);
   }
+  // Share mocap 'sit' clip from ojol_rider across all Rocketbox skeletons if missing
+  if (!actions.sit) {
+    const sitClip = CACHE.get('ojol_rider')?.animations?.find(c => c.name === 'sit');
+    if (sitClip) actions.sit = mixer.clipAction(sitClip);
+  }
   if (actions.idle) actions.idle.play();
 
   // Safe bone fallback objects so code accessing rig.neck / rig.head / rig.arms never crashes
@@ -229,9 +234,28 @@ export function makeGLBHuman(charKey, o = {}) {
     mixer,
     actions,
     curAnim: actions.idle ? 'idle' : null,
+    lookYaw: 0,
     t: Math.random() * 10,
     _lastT: null,
     _pelvisY: pelvisBone.position ? pelvisBone.position.y : 0,
+  };
+
+  const _up = new THREE.Vector3(0, 1, 0);
+  const _invQ = new THREE.Quaternion();
+  const _localUp = new THREE.Vector3();
+  const _yawQ = new THREE.Quaternion();
+  rig.applyLook = () => {
+    if (!rig.lookYaw || !bones.neck_01) return;
+    // Rotate neck_01 around character's vertical axis without fighting bone rest orientation
+    bones.neck_01.updateMatrixWorld(true);
+    if (bones.neck_01.parent) {
+      bones.neck_01.parent.getWorldQuaternion(_invQ).invert();
+      _localUp.copy(_up).applyQuaternion(_invQ).normalize();
+    } else {
+      _localUp.copy(_up);
+    }
+    _yawQ.setFromAxisAngle(_localUp, rig.lookYaw);
+    bones.neck_01.quaternion.premultiply(_yawQ);
   };
 
   rig.play = (name, speed = 1) => {
