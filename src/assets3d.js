@@ -299,15 +299,15 @@ export function makeGLBHuman(charKey, o = {}) {
 
   rig.applySit = (eating = false, t = 0) => {
     // Rotate thighs forward (+Z), shins down (-Y), and arms relaxed at table height in character space
-    rotCharAxis(bones.thigh_l, _right, -1.48);
-    rotCharAxis(bones.thigh_r, _right, -1.48);
-    rotCharAxis(bones.calf_l, _right, 1.48);
-    rotCharAxis(bones.calf_r, _right, 1.48);
-    rotCharAxis(bones.upperarm_l, _right, -0.35);
-    rotCharAxis(bones.lowerarm_l, _right, -0.65);
+    rotCharAxis(bones.thigh_l, _right, 1.48);
+    rotCharAxis(bones.thigh_r, _right, 1.48);
+    rotCharAxis(bones.calf_l, _right, -1.48);
+    rotCharAxis(bones.calf_r, _right, -1.48);
+    rotCharAxis(bones.upperarm_l, _right, 0.35);
+    rotCharAxis(bones.lowerarm_l, _right, 0.65);
     const e = eating ? Math.max(0, Math.sin(t * 3)) : 0;
-    rotCharAxis(bones.upperarm_r, _right, -0.35 - e * 0.35);
-    rotCharAxis(bones.lowerarm_r, _right, -0.65 - e * 0.45);
+    rotCharAxis(bones.upperarm_r, _right, 0.35 + e * 0.35);
+    rotCharAxis(bones.lowerarm_r, _right, 0.65 + e * 0.45);
   };
 
   rig.play = (name, speed = 1) => {
