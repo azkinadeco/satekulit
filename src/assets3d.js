@@ -276,17 +276,19 @@ export function makeGLBHuman(charKey, o = {}) {
   const _up = new THREE.Vector3(0, 1, 0);
   const _right = new THREE.Vector3(1, 0, 0);
   const _invQ = new THREE.Quaternion();
+  const _modQ = new THREE.Quaternion();
   const _localAxis = new THREE.Vector3();
   const _rotQ = new THREE.Quaternion();
 
   const rotCharAxis = (bone, charAxis, angle) => {
     if (!bone || !angle) return;
-    bone.updateMatrixWorld(true);
+    model.updateMatrixWorld(true);
+    model.getWorldQuaternion(_modQ);
     if (bone.parent) {
-      bone.parent.getWorldQuaternion(_invQ).invert();
+      bone.parent.getWorldQuaternion(_invQ).invert().multiply(_modQ);
       _localAxis.copy(charAxis).applyQuaternion(_invQ).normalize();
     } else {
-      _localAxis.copy(charAxis);
+      _localAxis.copy(charAxis).applyQuaternion(_modQ).normalize();
     }
     _rotQ.setFromAxisAngle(_localAxis, angle);
     bone.quaternion.premultiply(_rotQ);
