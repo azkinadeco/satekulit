@@ -31,33 +31,33 @@ const PLACE = ['', 'Gang Kenari, Kayutangan', 'Gang Kenari, Kayutangan', 'Gang K
 const LOOK = {
   hadi: { glb: 'villager_man', height: 1.66, shirt: '#6a5a3a', stripe: '#3a2f1f', pants: '#2a2a2a', skin: '#94643f', hat: 'cap', capC: 0x2a2a44, face: { old: true }, seed: 21 },
   yogi: { glb: 'ojol_rider', height: 1.72, shirt: '#2f8a3f', shirtText: 'OJOL', pants: '#1f1f22', skin: '#b07a52', hat: 'helm', armMark: 'singa', seed: 22 },
-  sari: { glb: 'javanese_woman', height: 1.62, shirt: '#e6eef0', pants: '#dfe7ea', skin: '#c99a74', hair: '#120c0a', long: true, face: { lip: '#9a3b40' }, seed: 23 },
-  mita: { shirt: '#d8d6cc', pants: '#d0cec4', skin: '#d8c6b4', hair: '#0a0808', long: true, veil: true, armMark: 'kupu', face: { eye: '#000' }, seed: 24 },
-  faceless: { shirt: '#3a3a3a', pants: '#252525', skin: '#cdb8a6', faceless: true, hair: '#0c0c0c', seed: 25 },
-  supri: { glb: 'farmer', height: 1.70, shirt: '#4a5a6a', stripe: '#2a3a4a', pants: '#2a2622', skin: '#8f5f3a', hat: 'cap', capC: 0x8a6a20, face: { mustache: true, beard: true }, belly: true, seed: 27 },
-  ginah: { glb: 'villager_woman', height: 1.56, tint: 0xb8b0a8, shirt: '#6a4a5a', pants: '#3a2a22', sarung: '#5a3a2a', skin: '#a88a70', hair: '#cfcfc8', long: true, face: { old: true, pale: true, eye: '#555' }, thin: true, seed: 28 },
+  sari: { glb: 'civil_servant_woman', height: 1.62, shirt: '#e6eef0', pants: '#dfe7ea', skin: '#c99a74', hair: '#120c0a', long: true, face: { lip: '#9a3b40' }, seed: 23 },
+  mita: { glb: 'villager_woman', height: 1.58, ghostMode: 'white_red_eyes', shirt: '#d8d6cc', pants: '#d0cec4', skin: '#d8c6b4', hair: '#0a0808', long: true, veil: true, armMark: 'kupu', face: { eye: '#000' }, seed: 24 },
+  faceless: { glb: 'ojol_rider_no_jacket', height: 1.74, ghostMode: 'bloody', shirt: '#3a3a3a', pants: '#252525', skin: '#cdb8a6', faceless: true, hair: '#0c0c0c', seed: 25 },
+  supri: { glb: 'melayu_man', height: 1.70, shirt: '#4a5a6a', stripe: '#2a3a4a', pants: '#2a2622', skin: '#8f5f3a', hat: 'cap', capC: 0x8a6a20, face: { mustache: true, beard: true }, belly: true, seed: 27 },
+  ginah: { glb: 'villager_woman', height: 1.55, tint: 0xbab2aa, shirt: '#6a4a5a', pants: '#3a2a22', sarung: '#5a3a2a', skin: '#a88a70', hair: '#cfcfc8', long: true, face: { old: true, pale: true, eye: '#555' }, thin: true, seed: 28 },
   gatot: { glb: 'police_officer', height: 1.75, shirt: '#6e5e3e', pants: '#3a3626', skin: '#a8754e', hat: 'cap', capC: 0x3a3626, face: { mustache: true }, seed: 26 },
 };
 const POSTER = {
-  andik: { name: 'ANDIK SAPUTRA', info: ['20 th, pegawai warung', 'bekas jahitan di lutut'], hair: '#1a1210', old2: true, seed: 31 },
-  mita: { name: 'MITA AYU L.', info: ['19 th, mahasiswi', 'tato kupu-kupu'], hair: '#0a0808', long: true, face: { lip: '#9a3b40' }, seed: 32 },
-  slamet: { name: 'SLAMET', info: ['54 th, juru parkir', 'tahi lalat di pipi'], hair: '#555', face: { mole: true, old: true }, seed: 33 },
-  yogi: { name: 'YOGI PRATAMA', info: ['27 th, ojek daring', 'tato singa di lengan'], hair: '#1a1210', seed: 34 },
-  hadi: { name: 'HADI SUWITO', info: ['67 th, tukang becak', 'bekas luka bakar di lengan'], hair: '#bbb', face: { old: true }, seed: 36 },
-  prabo: { name: 'PRABO', info: ['20 th, mahasiswa', 'bekas luka di dagu'], hair: '#1a1210', seed: 37 },
-  sari: { name: 'SARI W.', info: ['26 th, perawat', 'tato hati di leher'], hair: '#120c0a', long: true, face: { lip: '#9a3b40' }, seed: 35 },
+  andik: { name: 'ANDIK SAPUTRA', info: ['20 th, pegawai warung', 'bekas jahitan di lutut'], portrait: 'assets/posters/andik.jpg', hair: '#1a1210', old2: true, seed: 31 },
+  mita: { name: 'MITA AYU L.', info: ['19 th, mahasiswi', 'tato kupu-kupu'], portrait: 'assets/posters/mita.jpg', hair: '#0a0808', long: true, face: { lip: '#9a3b40' }, seed: 32 },
+  slamet: { name: 'SLAMET', info: ['54 th, juru parkir', 'tahi lalat di pipi'], portrait: 'assets/posters/slamet.jpg', hair: '#555', face: { mole: true, old: true }, seed: 33 },
+  yogi: { name: 'YOGI PRATAMA', info: ['27 th, ojek daring', 'tato singa di lengan'], portrait: 'assets/posters/yogi.jpg', hair: '#1a1210', seed: 34 },
+  hadi: { name: 'HADI SUWITO', info: ['67 th, tukang becak', 'bekas luka bakar di lengan'], portrait: 'assets/posters/hadi.jpg', hair: '#bbb', face: { old: true }, seed: 36 },
+  prabo: { name: 'PRABO', info: ['20 th, mahasiswa', 'bekas luka di dagu'], portrait: 'assets/posters/prabo.jpg', hair: '#1a1210', seed: 37 },
+  sari: { name: 'SARI W.', info: ['26 th, perawat', 'tato hati di leher'], portrait: 'assets/posters/sari.jpg', hair: '#120c0a', long: true, face: { lip: '#9a3b40' }, seed: 35 },
 };
 const bloody = (o) => ({ ...o, blood: true });
 
 export async function runNight(G, start, alive) {
   const nightChars = {
-    0: ['villager_man', 'ojol_rider', 'javanese_woman'],
-    1: ['villager_man', 'ojol_rider', 'javanese_woman'],
-    2: ['villager_man', 'javanese_woman'],
-    3: ['villager_man', 'javanese_woman'],
-    4: ['farmer', 'villager_woman'],
-    5: ['police_officer'],
-    6: ['javanese_woman', 'ojol_rider_no_jacket'],
+    0: ['villager_man', 'ojol_rider', 'civil_servant_woman'],
+    1: ['villager_man', 'ojol_rider', 'civil_servant_woman'],
+    2: ['villager_man', 'civil_servant_woman', 'villager_woman'],
+    3: ['villager_man', 'civil_servant_woman', 'ojol_rider_no_jacket'],
+    4: ['melayu_man', 'villager_woman'],
+    5: ['police_officer', 'villager_man'],
+    6: ['civil_servant_woman', 'ojol_rider_no_jacket'],
   };
   await ensureModels(nightChars[start] || []);
   const A = async (p) => { const r = await p; if (!alive()) throw 'abort'; return r; };
@@ -65,6 +65,7 @@ export async function runNight(G, start, alive) {
   let n = start;
   if (n === 0) { await prolog(K); n = 1; }
   while (n <= 6) {
+    await ensureModels(nightChars[n] || []);
     G.state.night = n; G.save(n);
     G.resetNight(); G.ui.night(n); G.ui.money(G.state.money); G.setClock(23 * 60);
     G.ui.show(false);

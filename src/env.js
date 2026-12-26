@@ -238,6 +238,12 @@ export function buildMakam(W) {
     const bd = cloneModel('boulders', { height: 1.1, env: 0.25 });
     bd.position.set(-9.2, 0, 7.2); bd.rotation.y = 0.7; mk.add(bd);
   }
+  if (hasModel('rain_tree')) {
+    for (const [tx, tz] of [[-15.5, -18], [-16.5, 14]]) {
+      const rt = cloneModel('rain_tree', { height: 8.5, env: 0.2 });
+      rt.position.set(tx, 0, tz); mk.add(rt);
+    }
+  }
   col(3.6, 12, -45, 35);
   // leaning street lamp
   box(0.1, 4.2, 0.1, lam({ map: tex('metal') }), 3.3, 2.1, -12).rotation.z = 0.06;

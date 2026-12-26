@@ -376,15 +376,29 @@ export function drawFace(g, w, h, o) {
   if (o.pale) { g.fillStyle = 'rgba(180,200,210,.25)'; g.fillRect(0, 0, w, h); }
 }
 
+const portraitCache = new Map();
+for (const k of ['andik', 'mita', 'slamet', 'yogi', 'hadi', 'prabo', 'sari']) {
+  const img = new Image();
+  img.src = `assets/posters/${k}.jpg`;
+  portraitCache.set(`assets/posters/${k}.jpg`, img);
+}
 function drawPoster(g, w, h, o) {
   g.fillStyle = '#ece6d4'; g.fillRect(0, 0, w, h);
   g.fillStyle = '#a3140f'; g.fillRect(0, 0, w, 14);
   g.fillStyle = '#fff'; g.font = 'bold 9px Arial'; g.textAlign = 'center'; g.fillText('ORANG HILANG', w / 2, 10);
   g.fillStyle = '#999'; g.fillRect(14, 18, 36, 36);
-  g.save(); g.translate(18, 20); g.scale(0.9, 0.98);
-  drawFace(g, 32, 32, { ...o, skin: o.skin || '#b98762' }); g.restore();
-  g.fillStyle = o.hair || '#141010'; g.fillRect(14, 18, 36, 6);
-  if (o.long) { g.fillRect(14, 18, 5, 34); g.fillRect(45, 18, 5, 34); }
+  const pImg = o.portrait && portraitCache.get(o.portrait);
+  if (pImg && pImg.complete && pImg.naturalWidth > 0) {
+    g.save();
+    g.filter = 'grayscale(1) contrast(1.15)';
+    g.drawImage(pImg, 14, 18, 36, 36);
+    g.restore();
+  } else {
+    g.save(); g.translate(18, 20); g.scale(0.9, 0.98);
+    drawFace(g, 32, 32, { ...o, skin: o.skin || '#b98762' }); g.restore();
+    g.fillStyle = o.hair || '#141010'; g.fillRect(14, 18, 36, 6);
+    if (o.long) { g.fillRect(14, 18, 5, 34); g.fillRect(45, 18, 5, 34); }
+  }
   g.filter = 'grayscale(1)';
   g.fillStyle = '#111'; g.font = 'bold 8px Arial'; g.fillText(o.name || '???', w / 2, 64);
   g.font = '6px Arial'; (o.info || []).forEach((t, i) => g.fillText(t, w / 2, 73 + i * 7));

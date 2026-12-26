@@ -240,6 +240,10 @@ export function buildWorld(scene) {
     } else {
       box(0.08, 0.12, 0.08, lam({ color: 0x9a2a16 }), 1.65, 0.82, cz - 0.6);
     }
+    if (hasModel('iced_tea_glass')) {
+      const tea = cloneModel('iced_tea_glass', { height: 0.14, env: 0.45 });
+      tea.position.set(1.48, 0.768, cz + 0.32); scene.add(tea);
+    }
     box(0.12, 0.08, 0.1, lam({ color: 0xeeeeee }), 1.65, 0.8, cz + 0.65);
     col(1.25, 2.05, cz - 0.9, cz + 0.9, 'table');
     for (const bx of [0.98, 2.35]) {
@@ -259,12 +263,20 @@ export function buildWorld(scene) {
     { id: 'C1', x: -0.6, z: 4.6, face: Math.PI * 0.85, px: -0.6, pz: 4.6 },
   ];
   W.seats = seatDefs.map(s => ({ ...s, taken: null }));
-  // Darmo's stool
+  // Darmo's stool + warung gas cylinder & water gallon
   if (hasModel('plastic_stool')) {
     const stool = cloneModel('plastic_stool', { height: 0.44, env: 0.35 });
     stool.position.set(-2.7, 0, 6.9); scene.add(stool); solid(stool, 0.02);
   } else {
     const stool = box(0.32, 0.42, 0.32, wood, -2.7, 0.21, 6.9); solid(stool, 0.02);
+  }
+  if (hasModel('gas_cylinder')) {
+    const gas = cloneModel('gas_cylinder', { height: 0.46, env: 0.35 });
+    gas.position.set(-2.58, 0, 0.55); scene.add(gas);
+  }
+  if (hasModel('water_gallon')) {
+    const gal = cloneModel('water_gallon', { height: 0.52, env: 0.4 });
+    gal.position.set(-2.95, 0, 2.55); scene.add(gal);
   }
 
   // ---------- Cak Darmo's house + gudang ----------

@@ -6,6 +6,8 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 const MANIFEST = {
   // Characters
   javanese_man: 'assets/models/chars/javanese_man.glb',
+  melayu_man: 'assets/models/chars/melayu_man.glb',
+  civil_servant_woman: 'assets/models/chars/civil_servant_woman.glb',
   ojol_rider: 'assets/models/chars/ojol_rider.glb',
   ojol_rider_no_jacket: 'assets/models/chars/ojol_rider_no_jacket.glb',
   villager_man: 'assets/models/chars/villager_man.glb',
@@ -32,12 +34,16 @@ const MANIFEST = {
   ojol_helmet: 'assets/models/props/ojol_helmet.glb',
   ojol_jacket_bomber: 'assets/models/props/ojol_jacket_bomber.glb',
   chili_sauce: 'assets/models/props/chili_sauce.glb',
+  water_gallon: 'assets/models/props/water_gallon.glb',
+  gas_cylinder: 'assets/models/props/gas_cylinder.glb',
+  iced_tea_glass: 'assets/models/props/iced_tea_glass.glb',
   // Nature
   bamboo_clump: 'assets/models/nature/bamboo_clump.glb',
   banana_plant: 'assets/models/nature/banana_plant.glb',
   potted_plant: 'assets/models/nature/potted_plant.glb',
   grass_clump: 'assets/models/nature/grass_clump.glb',
   boulders: 'assets/models/nature/boulders.glb',
+  rain_tree: 'assets/models/nature/rain_tree.glb',
 };
 
 const CACHE = new Map();
@@ -47,13 +53,15 @@ const isMob = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.te
 
 const BOOT_DESKTOP = [
   'javanese_man', 'ojol_rider', 'wooden_table', 'plastic_stool', 'potted_plant', 'chili_sauce',
+  'water_gallon', 'gas_cylinder', 'iced_tea_glass',
   'utility_pole', 'underbone_motorcycle', 'becak', 'angkot', 'guard_post',
   'standing_mirror', 'goods_sack', 'wooden_crate', 'ojol_helmet', 'ojol_jacket_bomber',
   'colonial_long_block', 'colonial_corner_building', 'colonial_house',
-  'bamboo_clump', 'banana_plant', 'grass_clump', 'boulders',
+  'bamboo_clump', 'banana_plant', 'grass_clump', 'boulders', 'rain_tree',
 ];
 const BOOT_MOBILE = [
   'javanese_man', 'ojol_rider', 'wooden_table', 'plastic_stool', 'potted_plant', 'chili_sauce',
+  'water_gallon', 'gas_cylinder', 'iced_tea_glass',
   'utility_pole', 'underbone_motorcycle', 'becak', 'angkot', 'guard_post',
   'standing_mirror', 'goods_sack', 'wooden_crate', 'ojol_helmet',
 ];
@@ -106,8 +114,8 @@ export function cloneModel(key, opts = {}) {
   const gltf = CACHE.get(key);
   if (!gltf) return null;
   const isSkinned = gltf.animations?.length > 0 || key in {
-    javanese_man: 1, ojol_rider: 1, ojol_rider_no_jacket: 1, villager_man: 1,
-    javanese_woman: 1, villager_woman: 1, farmer: 1, police_officer: 1,
+    javanese_man: 1, melayu_man: 1, civil_servant_woman: 1, ojol_rider: 1, ojol_rider_no_jacket: 1,
+    villager_man: 1, javanese_woman: 1, villager_woman: 1, farmer: 1, police_officer: 1,
   };
   const model = isSkinned ? cloneSkinned(gltf.scene) : gltf.scene.clone(true);
   const env = opts.env ?? 0.35;
@@ -123,8 +131,20 @@ export function cloneModel(key, opts = {}) {
         if (cm.isMeshStandardMaterial) {
           cm.envMapIntensity = env;
           if (opts.roughness != null) cm.roughness = Math.max(cm.roughness, opts.roughness);
+          if (opts.ghostMode === 'white_red_eyes') {
+            cm.map = null;
+            cm.color.set(0xf0f2f8);
+            cm.roughness = 0.9;
+            cm.emissive.set(0x222633);
+            cm.emissiveIntensity = 0.35;
+          } else if (opts.ghostMode === 'bloody') {
+            cm.color.set(0x6e1010);
+            cm.roughness = 0.32;
+            cm.emissive.set(0x1f0202);
+            cm.emissiveIntensity = 0.35;
+          }
         }
-        if (tint && cm.color) cm.color.multiply(tint);
+        if (tint && cm.color && !opts.ghostMode) cm.color.multiply(tint);
         return cm;
       });
       o.material = Array.isArray(o.material) ? cloned : cloned[0];
@@ -185,7 +205,7 @@ export function makeGLBHuman(charKey, o = {}) {
   if (!gltf) return null;
   const targetH = (o.height || 1.72) * (o.scale || 1);
   const g = new THREE.Group();
-  const model = cloneModel(charKey, { height: targetH, env: o.env ?? 0.3, roughness: 0.65, tint: o.tint });
+  const model = cloneModel(charKey, { height: targetH, env: o.env ?? 0.3, roughness: 0.65, tint: o.tint, ghostMode: o.ghostMode });
   if (!model) return null;
   g.add(model);
 
@@ -193,6 +213,19 @@ export function makeGLBHuman(charKey, o = {}) {
   model.traverse(n => {
     if (n.isBone) bones[n.name] = n;
   });
+
+  // Attach glowing horror eyes directly onto eyeball bones for ghost variants
+  if (o.ghostMode === 'white_red_eyes' || o.ghostMode === 'bloody') {
+    const eyeCol = o.ghostMode === 'white_red_eyes' ? 0xff1515 : 0xffccaa;
+    const eyeMat = new THREE.MeshBasicMaterial({ color: eyeCol });
+    for (const eb of [bones['Bip01 LEye'], bones['Bip01 REye']]) {
+      if (eb) {
+        const em = new THREE.Mesh(new THREE.SphereGeometry(1.5, 8, 6), eyeMat);
+        em.position.set(0, 0.8, 0.8);
+        eb.add(em);
+      }
+    }
+  }
 
   const mixer = new THREE.AnimationMixer(model);
   const actions = {};
@@ -241,21 +274,40 @@ export function makeGLBHuman(charKey, o = {}) {
   };
 
   const _up = new THREE.Vector3(0, 1, 0);
+  const _right = new THREE.Vector3(1, 0, 0);
   const _invQ = new THREE.Quaternion();
-  const _localUp = new THREE.Vector3();
-  const _yawQ = new THREE.Quaternion();
+  const _localAxis = new THREE.Vector3();
+  const _rotQ = new THREE.Quaternion();
+
+  const rotCharAxis = (bone, charAxis, angle) => {
+    if (!bone || !angle) return;
+    bone.updateMatrixWorld(true);
+    if (bone.parent) {
+      bone.parent.getWorldQuaternion(_invQ).invert();
+      _localAxis.copy(charAxis).applyQuaternion(_invQ).normalize();
+    } else {
+      _localAxis.copy(charAxis);
+    }
+    _rotQ.setFromAxisAngle(_localAxis, angle);
+    bone.quaternion.premultiply(_rotQ);
+  };
+
   rig.applyLook = () => {
     if (!rig.lookYaw || !bones.neck_01) return;
-    // Rotate neck_01 around character's vertical axis without fighting bone rest orientation
-    bones.neck_01.updateMatrixWorld(true);
-    if (bones.neck_01.parent) {
-      bones.neck_01.parent.getWorldQuaternion(_invQ).invert();
-      _localUp.copy(_up).applyQuaternion(_invQ).normalize();
-    } else {
-      _localUp.copy(_up);
-    }
-    _yawQ.setFromAxisAngle(_localUp, rig.lookYaw);
-    bones.neck_01.quaternion.premultiply(_yawQ);
+    rotCharAxis(bones.neck_01, _up, rig.lookYaw);
+  };
+
+  rig.applySit = (eating = false, t = 0) => {
+    // Rotate thighs forward (+Z), shins down (-Y), and arms relaxed at table height in character space
+    rotCharAxis(bones.thigh_l, _right, -1.48);
+    rotCharAxis(bones.thigh_r, _right, -1.48);
+    rotCharAxis(bones.calf_l, _right, 1.48);
+    rotCharAxis(bones.calf_r, _right, 1.48);
+    rotCharAxis(bones.upperarm_l, _right, -0.35);
+    rotCharAxis(bones.lowerarm_l, _right, -0.65);
+    const e = eating ? Math.max(0, Math.sin(t * 3)) : 0;
+    rotCharAxis(bones.upperarm_r, _right, -0.35 - e * 0.35);
+    rotCharAxis(bones.lowerarm_r, _right, -0.65 - e * 0.45);
   };
 
   rig.play = (name, speed = 1) => {

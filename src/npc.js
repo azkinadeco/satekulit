@@ -29,7 +29,7 @@ function limb(w, h) {
 
 // opts: shirt, pants, skin, hair, face{}, hat, long, faceless, flayed, scale, sarung
 export function makeHuman(o = {}) {
-  if (o.glb && !o.flayed && !o.faceless && hasModel(o.glb)) {
+  if (o.glb && !o.flayed && hasModel(o.glb)) {
     const glbRig = makeGLBHuman(o.glb, o);
     if (glbRig) return glbRig;
   }
@@ -124,15 +124,10 @@ export function poseSit(rig, t, eating = false) {
   if (rig.isGLB) {
     const dt = rig._lastT == null ? 0.016 : Math.max(0, Math.min(0.1, t - rig._lastT));
     rig._lastT = t;
-    if (rig.actions.sit) {
-      rig.model.position.y = 0;
-      rig.play('sit', 1);
-      rig.mixer.update(dt);
-    } else {
-      rig.model.position.y = -0.38;
-      rig.play(rig.talking ? 'talk' : 'idle', 1);
-      rig.mixer.update(dt);
-    }
+    rig.model.position.y = -0.44;
+    rig.play(rig.talking ? 'talk' : 'idle', 1);
+    rig.mixer.update(dt);
+    rig.applySit(eating, t);
     rig.applyLook();
     return;
   }
