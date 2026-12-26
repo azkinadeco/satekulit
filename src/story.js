@@ -31,7 +31,7 @@ const PLACE = ['', 'Gang Kenari, Kayutangan', 'Gang Kenari, Kayutangan', 'Gang K
 const LOOK = {
   hadi: { glb: 'civil_servant_man', height: 1.66, shirt: '#6a5a3a', stripe: '#3a2f1f', pants: '#2a2a2a', skin: '#94643f', hat: 'cap', capC: 0x2a2a44, face: { old: true }, seed: 21 },
   yogi: { glb: 'ojol_rider', height: 1.72, shirt: '#2f8a3f', shirtText: 'OJOL', pants: '#1f1f22', skin: '#b07a52', hat: 'helm', armMark: 'singa', seed: 22 },
-  sari: { glb: 'shopkeeper', hairGlb: 'hair_long_straight', hideMeshes: ['apron', 'neck_strap', 'pocket', 'waist_strap'], height: 1.64, shirt: '#e6eef0', pants: '#dfe7ea', skin: '#c99a74', hair: '#120c0a', long: true, face: { lip: '#9a3b40' }, seed: 23 },
+  sari: { glb: 'freya', nativeSit: true, height: 1.64, shirt: '#e6eef0', pants: '#dfe7ea', skin: '#c99a74', hair: '#120c0a', long: true, face: { lip: '#9a3b40' }, seed: 23 },
   mita: { glb: 'villager_woman', height: 1.58, ghostMode: 'white_red_eyes', shirt: '#d8d6cc', pants: '#d0cec4', skin: '#d8c6b4', hair: '#0a0808', long: true, veil: true, armMark: 'kupu', face: { eye: '#000' }, seed: 24 },
   faceless: { glb: 'ojol_rider_no_jacket', height: 1.74, ghostMode: 'bloody', shirt: '#3a3a3a', pants: '#252525', skin: '#cdb8a6', faceless: true, hair: '#0c0c0c', seed: 25 },
   supri: { glb: 'tax_officer', height: 1.70, shirt: '#4a5a6a', stripe: '#2a3a4a', pants: '#2a2622', skin: '#8f5f3a', hat: 'cap', capC: 0x8a6a20, face: { mustache: true, beard: true }, belly: true, seed: 27 },
@@ -51,13 +51,13 @@ const bloody = (o) => ({ ...o, blood: true });
 
 export async function runNight(G, start, alive) {
   const nightChars = {
-    0: ['civil_servant_man', 'ojol_rider', 'shopkeeper', 'hair_long_straight'],
-    1: ['civil_servant_man', 'ojol_rider', 'shopkeeper', 'hair_long_straight'],
-    2: ['civil_servant_man', 'shopkeeper', 'hair_long_straight', 'villager_woman'],
-    3: ['civil_servant_man', 'shopkeeper', 'hair_long_straight', 'ojol_rider_no_jacket'],
+    0: ['civil_servant_man', 'ojol_rider', 'freya'],
+    1: ['civil_servant_man', 'ojol_rider', 'freya'],
+    2: ['civil_servant_man', 'freya', 'villager_woman'],
+    3: ['civil_servant_man', 'freya', 'ojol_rider_no_jacket'],
     4: ['tax_officer', 'villager_woman'],
     5: ['police_officer', 'civil_servant_man'],
-    6: ['shopkeeper', 'hair_long_straight', 'ojol_rider_no_jacket'],
+    6: ['freya', 'ojol_rider_no_jacket'],
   };
   await ensureModels(nightChars[start] || []);
   const A = async (p) => { const r = await p; if (!alive()) throw 'abort'; return r; };

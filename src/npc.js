@@ -124,10 +124,16 @@ export function poseSit(rig, t, eating = false) {
   if (rig.isGLB) {
     const dt = rig._lastT == null ? 0.016 : Math.max(0, Math.min(0.1, t - rig._lastT));
     rig._lastT = t;
-    rig.model.position.y = -0.44;
-    rig.play(rig.talking ? 'talk' : 'idle', 1);
-    rig.mixer.update(dt);
-    rig.applySit(eating, t);
+    if (rig.nativeSit && rig.actions.sit) {
+      rig.model.position.y = 0;
+      rig.play('sit', 1);
+      rig.mixer.update(dt);
+    } else {
+      rig.model.position.y = -0.44;
+      rig.play(rig.talking ? 'talk' : 'idle', 1);
+      rig.mixer.update(dt);
+      rig.applySit(eating, t);
+    }
     rig.applyLook();
     return;
   }

@@ -10,6 +10,7 @@ const MANIFEST = {
   tax_officer: 'assets/models/chars/tax_officer.glb',
   civil_servant_man: 'assets/models/chars/civil_servant_man.glb',
   shopkeeper: 'assets/models/chars/shopkeeper.glb',
+  freya: 'assets/models/chars/freya.glb',
   doctor: 'assets/models/chars/doctor.glb',
   civil_servant_woman: 'assets/models/chars/civil_servant_woman.glb',
   ojol_rider: 'assets/models/chars/ojol_rider.glb',
@@ -119,7 +120,7 @@ export function cloneModel(key, opts = {}) {
   const gltf = CACHE.get(key);
   if (!gltf) return null;
   const isSkinned = gltf.animations?.length > 0 || key in {
-    javanese_man: 1, melayu_man: 1, tax_officer: 1, civil_servant_man: 1, shopkeeper: 1, doctor: 1, civil_servant_woman: 1,
+    javanese_man: 1, melayu_man: 1, tax_officer: 1, civil_servant_man: 1, shopkeeper: 1, freya: 1, doctor: 1, civil_servant_woman: 1,
     ojol_rider: 1, ojol_rider_no_jacket: 1, villager_man: 1, javanese_woman: 1, villager_woman: 1, farmer: 1, police_officer: 1,
   };
   const model = isSkinned ? cloneSkinned(gltf.scene) : gltf.scene.clone(true);
@@ -255,34 +256,30 @@ export function makeGLBHuman(charKey, o = {}) {
   const mixer = new THREE.AnimationMixer(model);
   const actions = {};
   for (const clip of gltf.animations || []) {
-    // Strip root-motion position tracks so NPCs walk/idle strictly in-place at rig.g.position
+    // Strip root-motion position tracks from walk/idle/talk so NPCs stay at rig.g.position;
+    // keep position track on native 'sit' clips (e.g. freya) so pelvis lowers onto the bench.
     const inPlace = clip.clone();
-    inPlace.tracks = inPlace.tracks.filter(tr => !tr.name.endsWith('.position'));
+    if (clip.name !== 'sit') {
+      inPlace.tracks = inPlace.tracks.filter(tr => !tr.name.endsWith('.position'));
+    }
     actions[clip.name] = mixer.clipAction(inPlace);
   }
-  // Share mocap 'sit' clip from ojol_rider across all Rocketbox skeletons if missing
-  if (!actions.sit) {
-    const sitClip = CACHE.get('ojol_rider')?.animations?.find(c => c.name === 'sit');
-    if (sitClip) {
-      const inPlaceSit = sitClip.clone();
-      inPlaceSit.tracks = inPlaceSit.tracks.filter(tr => !tr.name.endsWith('.position'));
-      actions.sit = mixer.clipAction(inPlaceSit);
-    }
-  }
+  // Share mocap 'sit' clip from ojol_rider? No, Rocketbox uses applySit(); native 'sit' is for custom rigs like freya.
   if (actions.idle) actions.idle.play();
 
   // Safe bone fallback objects so code accessing rig.neck / rig.head / rig.arms never crashes
   const dummy = () => new THREE.Group();
-  const headBone = bones.head || bones.neck_01 || dummy();
-  const neckBone = bones.neck_01 || headBone;
-  const pelvisBone = bones.pelvis || dummy();
-  const torsoBone = bones.spine_02 || bones.spine_01 || dummy();
+  const headBone = bones.head || bones['DEF-spine.006'] || bones.neck_01 || dummy();
+  const neckBone = bones.neck_01 || bones['DEF-spine.004'] || headBone;
+  const pelvisBone = bones.pelvis || bones['DEF-spine'] || dummy();
+  const torsoBone = bones.spine_02 || bones['DEF-spine.002'] || bones.spine_01 || dummy();
 
   const rig = {
     g,
     model,
     isGLB: true,
     charKey,
+    nativeSit: !!o.nativeSit,
     bones,
     hips: pelvisBone,
     torso: torsoBone,
@@ -328,8 +325,9 @@ export function makeGLBHuman(charKey, o = {}) {
   };
 
   rig.applyLook = () => {
-    if (!rig.lookYaw || !bones.neck_01) return;
-    rotCharAxis(bones.neck_01, _up, rig.lookYaw);
+    const nb = bones.neck_01 || bones['DEF-spine.004'];
+    if (!rig.lookYaw || !nb) return;
+    rotCharAxis(nb, _up, rig.lookYaw);
   };
 
   rig.applySit = (eating = false, t = 0) => {
