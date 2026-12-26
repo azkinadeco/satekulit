@@ -41,22 +41,60 @@ const MANIFEST = {
 };
 
 const CACHE = new Map();
+const INFLIGHT = new Map();
 const loader = new GLTFLoader();
+const isMob = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+const BOOT_DESKTOP = [
+  'shopkeeper', 'wooden_table', 'plastic_stool', 'potted_plant', 'chili_sauce',
+  'utility_pole', 'underbone_motorcycle', 'becak', 'angkot', 'guard_post',
+  'standing_mirror', 'goods_sack', 'wooden_crate', 'ojol_helmet', 'ojol_jacket_bomber',
+  'colonial_long_block', 'colonial_corner_building', 'colonial_house',
+  'bamboo_clump', 'banana_plant', 'grass_clump', 'boulders',
+];
+const BOOT_MOBILE = [
+  'shopkeeper', 'wooden_table', 'plastic_stool', 'potted_plant', 'chili_sauce',
+  'utility_pole', 'underbone_motorcycle', 'becak', 'angkot', 'guard_post',
+  'standing_mirror', 'goods_sack', 'wooden_crate', 'ojol_helmet',
+];
+
+export async function ensureModel(key) {
+  if (CACHE.has(key)) return CACHE.get(key);
+  if (INFLIGHT.has(key)) return INFLIGHT.get(key);
+  const url = MANIFEST[key];
+  if (!url) return null;
+  const p = loader.loadAsync(url).then(gltf => {
+    CACHE.set(key, gltf);
+    INFLIGHT.delete(key);
+    return gltf;
+  }).catch(e => {
+    console.warn('[assets3d] Failed to load', key, url, e);
+    INFLIGHT.delete(key);
+    return null;
+  });
+  INFLIGHT.set(key, p);
+  return p;
+}
+
+export async function ensureModels(keys, concurrency = 2) {
+  const list = [...new Set(keys)].filter(k => MANIFEST[k] && !CACHE.has(k));
+  for (let i = 0; i < list.length; i += concurrency) {
+    await Promise.all(list.slice(i, i + concurrency).map(ensureModel));
+  }
+}
 
 export async function preloadAssets(onProgress) {
-  const entries = Object.entries(MANIFEST);
+  const keys = isMob ? BOOT_MOBILE : BOOT_DESKTOP;
   let done = 0;
-  await Promise.all(entries.map(async ([key, url]) => {
-    try {
-      const gltf = await loader.loadAsync(url);
-      CACHE.set(key, gltf);
-    } catch (e) {
-      console.warn('[assets3d] Failed to load', key, url, e);
-    } finally {
+  const CONCURRENCY = isMob ? 2 : 3;
+  for (let i = 0; i < keys.length; i += CONCURRENCY) {
+    const batch = keys.slice(i, i + CONCURRENCY);
+    await Promise.all(batch.map(async (key) => {
+      await ensureModel(key);
       done++;
-      if (onProgress) onProgress(done, entries.length);
-    }
-  }));
+      if (onProgress) onProgress(done, keys.length);
+    }));
+  }
 }
 
 export function hasModel(key) {

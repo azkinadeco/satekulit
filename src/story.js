@@ -6,6 +6,7 @@ import { PHONE, TIPS, GHOSTS } from './script.js';
 import { plateMesh } from './cook.js';
 import { tex } from './tex.js';
 import { makeHuman, poseStand } from './npc.js';
+import { ensureModels } from './assets3d.js';
 import { horrorFace } from './scare.js';
 
 
@@ -49,6 +50,16 @@ const POSTER = {
 const bloody = (o) => ({ ...o, blood: true });
 
 export async function runNight(G, start, alive) {
+  const nightChars = {
+    0: ['villager_man', 'ojol_rider', 'javanese_woman'],
+    1: ['villager_man', 'ojol_rider', 'javanese_woman'],
+    2: ['villager_man', 'javanese_woman'],
+    3: ['villager_man', 'javanese_woman'],
+    4: ['farmer', 'villager_woman'],
+    5: ['police_officer'],
+    6: ['javanese_woman', 'ojol_rider_no_jacket'],
+  };
+  await ensureModels(nightChars[start] || []);
   const A = async (p) => { const r = await p; if (!alive()) throw 'abort'; return r; };
   const K = { G, A, alive };
   let n = start;

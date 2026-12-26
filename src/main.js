@@ -23,7 +23,8 @@ const store = {
   get() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; } },
   set(v) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(v)); } catch (e) { } },
 };
-const settings = Object.assign({ sens: 1, quality: 'high', voice: true, big: false, fx: true }, (() => { try { return JSON.parse(localStorage.getItem('satekulit_set') || '{}'); } catch (e) { return {}; } })());
+const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+const settings = Object.assign({ sens: 1, quality: isMobile ? 'mid' : 'high', voice: true, big: false, fx: true }, (() => { try { return JSON.parse(localStorage.getItem('satekulit_set') || '{}'); } catch (e) { return {}; } })());
 const saveSettings = () => { try { localStorage.setItem('satekulit_set', JSON.stringify(settings)); } catch (e) { } };
 
 class Game {
@@ -39,7 +40,8 @@ class Game {
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2(0x0a0d16, 0.045);
     this.moon = new THREE.DirectionalLight(0x8fa6d8, 0.9); this.moon.position.set(-20, 30, -10); this.scene.add(this.moon, this.moon.target);
-    { const sc = this.moon.shadow; sc.mapSize.set(2048, 2048); sc.bias = -0.0008; sc.normalBias = 0.02; Object.assign(sc.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 80 }); }
+    const isMob = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    { const sc = this.moon.shadow; const sm = isMob ? 1024 : 2048; sc.mapSize.set(sm, sm); sc.bias = -0.0008; sc.normalBias = 0.02; Object.assign(sc.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 80 }); }
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.04, 80);
     this.camera.rotation.order = 'YXZ';
     this.scene.add(this.camera);
@@ -86,7 +88,8 @@ class Game {
 
   resize() {
     const w = innerWidth, h = innerHeight;
-    const cap = { high: 2, mid: 1.4, low: 1 }[settings.quality] || 1.4;
+    const isMob = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    const cap = isMob ? { high: 1.25, mid: 1, low: 0.85 }[settings.quality] || 1 : ({ high: 2, mid: 1.4, low: 1 }[settings.quality] || 1.4);
     const dpr = Math.max(0.75, Math.min(cap, (window.devicePixelRatio || 1)) * this.dynScale);
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
