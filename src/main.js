@@ -380,7 +380,7 @@ class Game {
   }
   async _talk(key, opts = {}) {
     const lines = S[key]; if (!lines) return;
-    const prevLock = this.p.lock; this.p.lock = true;
+    const prevLock = this.p.lock; this.p.lock = true; this.clearInput();
     this.ui.prompt('');
     for (let i = 0; i < lines.length; i++) {
       const [who, text] = lines[i];
@@ -414,7 +414,7 @@ class Game {
     }
     this.audio.set(this.audio.radioBed, 0, 0.3);
   }
-  async choice(opts) { const prev = this.p.lock; this.p.lock = true; const r = await this.ui.choice(opts); this.p.lock = prev; return r; }
+  async choice(opts) { const prev = this.p.lock; this.p.lock = true; this.clearInput(); const r = await this.ui.choice(opts); this.p.lock = prev; return r; }
   async card(html, hold) { await this.ui.card(html, hold); }
 
   pocongShow(pos, move = false) { const p = this.pocong; p.visible = true; p.position.copy(pos); p.rotation.y = Math.atan2(this.p.x - pos.x, this.p.z - pos.z); this.pocongMove = move; if (move) p.rotation.y = Math.PI / 2; }
@@ -451,6 +451,11 @@ class Game {
   bindInput() {
     const stick = $('stick'), knob = stick.querySelector('i');
     let joy = null, look = null;
+    this.clearInput = () => {
+      joy = null; look = null;
+      stick.classList.remove('on'); knob.style.transform = '';
+      this.input.mx = 0; this.input.mz = 0; this.input.keys = {};
+    };
     const onDown = (e) => {
       if (!this.inGame || this.paused) return;
       this.audio.unlock();
@@ -493,7 +498,8 @@ class Game {
       if (e.code === 'Escape') this.pause(!this.paused);
     });
     addEventListener('keyup', (e) => { this.input.keys[e.code] = false; });
-    document.addEventListener('visibilitychange', () => { if (document.hidden && this.inGame && !this.paused) this.pause(true); });
+    addEventListener('blur', () => this.clearInput());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.clearInput(); if (this.inGame && !this.paused) this.pause(true); } });
   }
 
   bindMenus() {
@@ -534,6 +540,7 @@ class Game {
   }
   pause(on) {
     if (!this.inGame) return;
+    if (on) this.clearInput();
     this.paused = on; $('pause').classList.toggle('on', on);
     if (this.audio.ctx) on ? this.audio.ctx.suspend() : this.audio.ctx.resume();
   }

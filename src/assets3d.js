@@ -233,12 +233,19 @@ export function makeGLBHuman(charKey, o = {}) {
   const mixer = new THREE.AnimationMixer(model);
   const actions = {};
   for (const clip of gltf.animations || []) {
-    actions[clip.name] = mixer.clipAction(clip);
+    // Strip root-motion position tracks so NPCs walk/idle strictly in-place at rig.g.position
+    const inPlace = clip.clone();
+    inPlace.tracks = inPlace.tracks.filter(tr => !tr.name.endsWith('.position'));
+    actions[clip.name] = mixer.clipAction(inPlace);
   }
   // Share mocap 'sit' clip from ojol_rider across all Rocketbox skeletons if missing
   if (!actions.sit) {
     const sitClip = CACHE.get('ojol_rider')?.animations?.find(c => c.name === 'sit');
-    if (sitClip) actions.sit = mixer.clipAction(sitClip);
+    if (sitClip) {
+      const inPlaceSit = sitClip.clone();
+      inPlaceSit.tracks = inPlaceSit.tracks.filter(tr => !tr.name.endsWith('.position'));
+      actions.sit = mixer.clipAction(inPlaceSit);
+    }
   }
   if (actions.idle) actions.idle.play();
 
