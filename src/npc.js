@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { tex } from './tex.js';
 import { horrorFace } from './scare.js';
+import { hasModel, makeGLBHuman } from './assets3d.js';
 
 import { toPBR } from './pbr.js';
 const lam = (o) => toPBR(new THREE.MeshLambertMaterial(o));
@@ -28,6 +29,10 @@ function limb(w, h) {
 
 // opts: shirt, pants, skin, hair, face{}, hat, long, faceless, flayed, scale, sarung
 export function makeHuman(o = {}) {
+  if (o.glb && !o.flayed && !o.faceless && hasModel(o.glb)) {
+    const glbRig = makeGLBHuman(o.glb, o);
+    if (glbRig) return glbRig;
+  }
   const g = new THREE.Group();
   const s = o.scale || 1;
   const skinC = o.skin || '#c08a64';
@@ -96,6 +101,14 @@ export function makeHuman(o = {}) {
 }
 
 export function poseStand(rig, t, walk = 0) {
+  if (rig.isGLB) {
+    const dt = rig._lastT == null ? 0.016 : Math.max(0, Math.min(0.1, t - rig._lastT));
+    rig._lastT = t;
+    rig.model.position.y = 0;
+    rig.play(walk > 0.5 ? 'walk' : (rig.talking ? 'talk' : 'idle'), walk > 0.5 ? 1.05 : 1);
+    rig.mixer.update(dt);
+    return;
+  }
   const sw = Math.sin(t * 7) * 0.55 * walk;
   rig.hips.position.y = 0.9 + Math.abs(Math.sin(t * 7)) * 0.03 * walk;
   rig.legs[0].lp.rotation.x = sw; rig.legs[1].lp.rotation.x = -sw;
@@ -107,6 +120,30 @@ export function poseStand(rig, t, walk = 0) {
 }
 
 export function poseSit(rig, t, eating = false) {
+  if (rig.isGLB) {
+    const dt = rig._lastT == null ? 0.016 : Math.max(0, Math.min(0.1, t - rig._lastT));
+    rig._lastT = t;
+    if (rig.actions.sit) {
+      rig.model.position.y = -0.02;
+      rig.play('sit', 1);
+      rig.mixer.update(dt);
+    } else {
+      rig.model.position.y = -0.44;
+      rig.play(rig.talking ? 'talk' : 'idle', 1);
+      rig.mixer.update(dt);
+      // Bend hips and knees forward for seated bench pose
+      for (const l of rig.legs) {
+        if (l.lp) l.lp.rotation.x = -Math.PI * 0.48;
+        if (l.knee) l.knee.rotation.x = Math.PI * 0.48;
+      }
+      if (eating && rig.arms[1]?.ap) {
+        const e = Math.max(0, Math.sin(t * 3));
+        rig.arms[1].ap.rotation.x -= 0.45 + e * 0.35;
+        rig.arms[1].el.rotation.x -= 0.6 + e * 0.45;
+      }
+    }
+    return;
+  }
   rig.hips.position.y = 0.47;
   for (const l of rig.legs) { l.lp.rotation.x = -Math.PI / 2; l.knee.rotation.x = Math.PI / 2; }
   rig.torso.rotation.x = 0.08;

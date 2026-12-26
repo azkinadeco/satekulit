@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { tex, rng } from './tex.js';
 import { makeHuman, makeGenderuwo, poseStand } from './npc.js';
 import { dressGhost, horrorFace } from './scare.js';
+import { cloneModel, hasModel } from './assets3d.js';
 
 import { toPBR } from './pbr.js';
 const lam = (o) => toPBR(new THREE.MeshLambertMaterial(o));
@@ -51,22 +52,44 @@ export function buildGangExtras(W) {
   W.setParent(gang, 'gang');
   // Kayutangan colonial shopfronts across the main road
   const fac = [['TOKO SINAR 1938', '#cfc6ae'], ['KAJOETANGAN', '#bdb6a0'], ['APOTEK MERDEKA', '#c9c2b0'], ['TOKO MAS', '#c4b9a0']];
-  fac.forEach(([t, c], i) => {
-    const x = -13 + i * 8.5;
-    box(8.4, 7, 0.5, lam({ map: tex('facade', { text: t, c, seed: 120 + i, lit: i === 1 }) }), x, 3.5, -42.5);
-    box(8.4, 0.4, 0.8, lam({ color: 0x9a9280 }), x, 7.1, -42.3);
-  });
+  const colModels = ['colonial_long_block', 'colonial_corner_building', 'colonial_house', 'colonial_long_block'];
+  if (hasModel('colonial_long_block') && hasModel('colonial_house')) {
+    colModels.forEach((mkKey, i) => {
+      const x = -13 + i * 8.8;
+      if (hasModel(mkKey)) {
+        const b = cloneModel(mkKey, { height: 7.4, env: 0.25 });
+        b.position.set(x, 0, -45.5); gang.add(b);
+      }
+    });
+  } else {
+    fac.forEach(([t, c], i) => {
+      const x = -13 + i * 8.5;
+      box(8.4, 7, 0.5, lam({ map: tex('facade', { text: t, c, seed: 120 + i, lit: i === 1 }) }), x, 3.5, -42.5);
+      box(8.4, 0.4, 0.8, lam({ color: 0x9a9280 }), x, 7.1, -42.3);
+    });
+  }
   plane(30, 2.5, lam({ color: 0x77736a }), 0, 0.02, -41, 0, -Math.PI / 2);
   // blue angkot (route ADL) parked on Jl. Basuki Rahmat
-  const ang = new THREE.Group();
-  const aTex = lam({ map: tex('angkot', { code: 'ADL' }) });
-  box(4.2, 1.6, 1.7, aTex, 0, 1.05, 0, ang);
-  box(1.0, 1.1, 1.7, lam({ color: 0x1f5fb0 }), 2.55, 0.8, 0, ang);
-  box(0.05, 0.6, 1.5, lam({ color: 0x0c1a2a }), 3.06, 1.1, 0, ang);
-  for (const [wx, wz] of [[-1.3, 0.85], [1.6, 0.85], [-1.3, -0.85], [1.6, -0.85]]) {
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.22, 14), lam({ color: 0x111111 })); w.rotation.x = Math.PI / 2; w.position.set(wx, 0.33, wz); ang.add(w);
+  if (hasModel('angkot')) {
+    const ang = cloneModel('angkot', { height: 1.85, env: 0.45 });
+    ang.position.set(5.5, 0, -37.6); ang.rotation.y = Math.PI / 2; gang.add(ang);
+  } else {
+    const ang = new THREE.Group();
+    const aTex = lam({ map: tex('angkot', { code: 'ADL' }) });
+    box(4.2, 1.6, 1.7, aTex, 0, 1.05, 0, ang);
+    box(1.0, 1.1, 1.7, lam({ color: 0x1f5fb0 }), 2.55, 0.8, 0, ang);
+    box(0.05, 0.6, 1.5, lam({ color: 0x0c1a2a }), 3.06, 1.1, 0, ang);
+    for (const [wx, wz] of [[-1.3, 0.85], [1.6, 0.85], [-1.3, -0.85], [1.6, -0.85]]) {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.22, 14), lam({ color: 0x111111 })); w.rotation.x = Math.PI / 2; w.position.set(wx, 0.33, wz); ang.add(w);
+    }
+    ang.position.set(5.5, 0, -37.6); gang.add(ang);
   }
-  ang.position.set(5.5, 0, -37.6); gang.add(ang);
+  // parked becak near the alley mouth
+  if (hasModel('becak')) {
+    const bc = cloneModel('becak', { height: 1.35, env: 0.35 });
+    bc.position.set(-2.45, 0, -31.2); bc.rotation.y = 0.25; gang.add(bc);
+    col(-2.9, -2.0, -32.1, -30.3);
+  }
   // street name sign
   const jl = plane(1.6, 0.42, lam({ map: tex('sign', { lines: [['JL. BASUKI RAHMAT', 13], ['KAYUTANGAN', 10]], bg: '#174a8a', fg: '#ffffff' }), side: THREE.DoubleSide }), -3.2, 2.9, -33.6);
   box(0.06, 3, 0.06, lam({ color: 0x555555 }), -3.2, 1.5, -33.6);
@@ -77,24 +100,40 @@ export function buildGangExtras(W) {
   plane(1.1, 0.5, lam({ map: tex('sign', { lines: [['KOS PUTRA', 14], ['AREK NGALAM', 11]], bg: '#f1ede0', fg: '#1a3a7a' }) }), 3.39, 2.1, -8, -Math.PI / 2);
   plane(1.0, 0.45, lam({ map: tex('sign', { lines: [['BAKSO', 15], ['CAK MAT', 11]], bg: '#c8261c', fg: '#fff2c0' }) }), -3.39, 2.2, -19, Math.PI / 2);
   // pos ronda with a kentongan
-  const pos = new THREE.Group();
-  const wd = lam({ map: tex('wood', { c: '#5a4028' }) });
-  box(1.8, 0.08, 1.4, wd, 0, 0.5, 0, pos);
-  for (const [px, pz] of [[-0.85, -0.65], [0.85, -0.65], [-0.85, 0.65], [0.85, 0.65]]) box(0.08, 2.2, 0.08, wd, px, 1.1, pz, pos);
-  const roof = box(2.2, 0.06, 1.8, lam({ map: tex('metal', { c: '#5a4a3a' }) }), 0, 2.25, 0, pos); roof.rotation.z = 0.12;
-  const ken = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.6, 10), lam({ map: tex('wood', { c: '#8a6a3a' }) })); ken.position.set(0.85, 1.4, -0.65); pos.add(ken);
-  pos.position.set(2.4, 0, -14.5); pos.rotation.y = Math.PI / 2; gang.add(pos);
+  if (hasModel('guard_post')) {
+    const pos = cloneModel('guard_post', { height: 2.5, env: 0.3 });
+    pos.position.set(2.45, 0, -14.5); pos.rotation.y = -Math.PI / 2; gang.add(pos);
+  } else {
+    const pos = new THREE.Group();
+    const wd = lam({ map: tex('wood', { c: '#5a4028' }) });
+    box(1.8, 0.08, 1.4, wd, 0, 0.5, 0, pos);
+    for (const [px, pz] of [[-0.85, -0.65], [0.85, -0.65], [-0.85, 0.65], [0.85, 0.65]]) box(0.08, 2.2, 0.08, wd, px, 1.1, pz, pos);
+    const roof = box(2.2, 0.06, 1.8, lam({ map: tex('metal', { c: '#5a4a3a' }) }), 0, 2.25, 0, pos); roof.rotation.z = 0.12;
+    const ken = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.6, 10), lam({ map: tex('wood', { c: '#8a6a3a' }) })); ken.position.set(0.85, 1.4, -0.65); pos.add(ken);
+    pos.position.set(2.4, 0, -14.5); pos.rotation.y = Math.PI / 2; gang.add(pos);
+  }
   col(1.6, 3.3, -15.5, -13.5);
   // parked motorbikes & potted plants along the alley
   for (const [x, z, ry] of [[-2.7, -6, 0.2], [-2.6, -18, -0.1], [2.7, -24, 0.1]]) {
-    const m = new THREE.Group();
-    box(0.25, 0.32, 1.1, lam({ color: [0x7a1010, 0x222222, 0xd0d0d0][Math.abs(z | 0) % 3] }), 0, 0.55, 0, m);
-    for (const zz of [-0.5, 0.5]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.07, 6, 14), lam({ color: 0x0b0b0b })); w.rotation.y = Math.PI / 2; w.position.set(0, 0.28, zz); m.add(w); }
-    m.position.set(x, 0, z); m.rotation.y = ry; gang.add(m); col(x - 0.3, x + 0.3, z - 0.7, z + 0.7);
+    if (hasModel('underbone_motorcycle')) {
+      const m = cloneModel('underbone_motorcycle', { height: 1.05, env: 0.4, tint: [0x9a3030, 0x444444, 0xd0d0d0][Math.abs(z | 0) % 3] });
+      m.position.set(x, 0, z); m.rotation.y = ry; gang.add(m);
+    } else {
+      const m = new THREE.Group();
+      box(0.25, 0.32, 1.1, lam({ color: [0x7a1010, 0x222222, 0xd0d0d0][Math.abs(z | 0) % 3] }), 0, 0.55, 0, m);
+      for (const zz of [-0.5, 0.5]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.07, 6, 14), lam({ color: 0x0b0b0b })); w.rotation.y = Math.PI / 2; w.position.set(0, 0.28, zz); m.add(w); }
+      m.position.set(x, 0, z); m.rotation.y = ry; gang.add(m);
+    }
+    col(x - 0.3, x + 0.3, z - 0.7, z + 0.7);
   }
   for (const [x, z] of [[-3.1, -3.5], [-3.1, -12], [3.1, -20.5], [3.1, -9.5]]) {
-    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.35, 10), lam({ color: 0x7a3a1a })); pot.position.set(x, 0.17, z); gang.add(pot);
-    const leaf = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex('leaves', { seed: z | 0 }), alphaTest: 0.5 })); leaf.scale.set(0.9, 0.9, 1); leaf.position.set(x, 0.75, z); gang.add(leaf);
+    if (hasModel('potted_plant')) {
+      const pp = cloneModel('potted_plant', { height: 0.95, env: 0.3 });
+      pp.position.set(x, 0, z); gang.add(pp);
+    } else {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.35, 10), lam({ color: 0x7a3a1a })); pot.position.set(x, 0.17, z); gang.add(pot);
+      const leaf = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex('leaves', { seed: z | 0 }), alphaTest: 0.5 })); leaf.scale.set(0.9, 0.9, 1); leaf.position.set(x, 0.75, z); gang.add(leaf);
+    }
   }
   // laundry line between the houses
   box(6.6, 0.01, 0.01, basic({ color: 0x111111 }), 0, 3.0, -11.5);
@@ -165,12 +204,40 @@ export function buildMakam(W) {
   const gw = makeGenderuwo();
   { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.8), new THREE.MeshStandardMaterial({ map: horrorFace('gw', 0), transparent: true, alphaTest: 0.1, emissive: 0x220000, roughness: 0.8 })); f.position.set(0, 2.95, 0.31); gw.add(f); } gw.position.set(-12.3, 0, 7.6); gw.rotation.y = 0.9; gw.visible = false; mk.add(gw); R.genderuwo = gw;
   // bamboo grove on the right
-  const bam = lam({ map: tex('bamboo') });
-  for (let i = 0; i < 70; i++) {
-    const x = 4 + r() * 7, z = -40 + r() * 70; const h = 6 + r() * 5;
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, h, 6), bam); b.position.set(x, h / 2, z); b.rotation.set((r() - 0.5) * 0.15, 0, (r() - 0.5) * 0.15); mk.add(b);
+  if (hasModel('bamboo_clump')) {
+    for (let i = 0; i < 16; i++) {
+      const bc = cloneModel('bamboo_clump', { height: 6.5 + r() * 3.5, env: 0.25 });
+      bc.position.set(5 + r() * 5, 0, -38 + i * 4.4 + (r() - 0.5) * 1.5);
+      bc.rotation.y = r() * Math.PI * 2;
+      mk.add(bc);
+    }
+  } else {
+    const bam = lam({ map: tex('bamboo') });
+    for (let i = 0; i < 70; i++) {
+      const x = 4 + r() * 7, z = -40 + r() * 70; const h = 6 + r() * 5;
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, h, 6), bam); b.position.set(x, h / 2, z); b.rotation.set((r() - 0.5) * 0.15, 0, (r() - 0.5) * 0.15); mk.add(b);
+    }
+    for (let i = 0; i < 18; i++) { const l = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex('leaves', { seed: 900 + i }), alphaTest: 0.5, color: 0x4a5a3a })); l.scale.set(4, 3, 1); l.position.set(5 + r() * 6, 7 + r() * 3, -38 + r() * 66); mk.add(l); }
   }
-  for (let i = 0; i < 18; i++) { const l = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex('leaves', { seed: 900 + i }), alphaTest: 0.5, color: 0x4a5a3a })); l.scale.set(4, 3, 1); l.position.set(5 + r() * 6, 7 + r() * 3, -38 + r() * 66); mk.add(l); }
+  // banana plants, grass clumps & boulders along the cemetery road and beringin
+  if (hasModel('banana_plant')) {
+    for (let i = 0; i < 8; i++) {
+      const bp = cloneModel('banana_plant', { height: 2.0 + r() * 0.9, env: 0.25 });
+      bp.position.set(i < 4 ? (3.8 + r() * 1.5) : (-4.2 - r() * 2), 0, -28 + i * 5.5);
+      bp.rotation.y = r() * Math.PI * 2; mk.add(bp);
+    }
+  }
+  if (hasModel('grass_clump')) {
+    for (let i = 0; i < 20; i++) {
+      const gc = cloneModel('grass_clump', { height: 0.45 + r() * 0.35, env: 0.25 });
+      gc.position.set(-3.2 + (r() < 0.5 ? -0.4 : 6.8) + (r() - 0.5) * 0.8, 0, -32 + r() * 44);
+      gc.rotation.y = r() * Math.PI * 2; mk.add(gc);
+    }
+  }
+  if (hasModel('boulders')) {
+    const bd = cloneModel('boulders', { height: 1.1, env: 0.25 });
+    bd.position.set(-9.2, 0, 7.2); bd.rotation.y = 0.7; mk.add(bd);
+  }
   col(3.6, 12, -45, 35);
   // leaning street lamp
   box(0.1, 4.2, 0.1, lam({ map: tex('metal') }), 3.3, 2.1, -12).rotation.z = 0.06;

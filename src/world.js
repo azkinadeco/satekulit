@@ -1,6 +1,7 @@
 // Builds the gang (alley), the sate tent, Cak Darmo's storeroom and props.
 import * as THREE from 'three';
 import { tex, rng } from './tex.js';
+import { cloneModel, hasModel } from './assets3d.js';
 
 import { toPBR } from './pbr.js';
 const lam = (o) => toPBR(new THREE.MeshLambertMaterial(o));
@@ -91,22 +92,31 @@ export function buildWorld(scene) {
   R.figureSpot = new THREE.Vector3(-2.2, 0, -21.4);
 
   // power pole with posters
-  box(0.22, 7, 0.22, lam({ color: 0x77776f }), 3.0, 3.5, -3);
+  if (hasModel('utility_pole')) {
+    const pole = cloneModel('utility_pole', { height: 7.0, env: 0.25 });
+    pole.position.set(3.0, 0, -3); gang.add(pole);
+  } else {
+    box(0.22, 7, 0.22, lam({ color: 0x77776f }), 3.0, 3.5, -3);
+  }
   col(2.85, 3.15, -3.15, -2.85);
   box(6.4, 0.015, 0.015, basic({ color: 0x050505 }), 0, 6.2, -3);
 
   W.setParent(scene, null);
   // ---------- Prabo's motorbike near the mouth ----------
-  const motor = new THREE.Group();
-  const mBody = lam({ color: 0x1d2a55 });
-  box(0.28, 0.35, 1.2, mBody, 0, 0.6, 0, motor);
-  box(0.3, 0.12, 0.6, lam({ color: 0x111111 }), 0, 0.82, 0.1, motor);
-  for (const zz of [-0.55, 0.55]) {
-    const wh = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.08, 6, 12), lam({ color: 0x0b0b0b }));
-    wh.rotation.y = Math.PI / 2; wh.position.set(0, 0.3, zz); motor.add(wh);
+  const motor = hasModel('underbone_motorcycle')
+    ? cloneModel('underbone_motorcycle', { height: 1.08, env: 0.45, tint: 0x6b7fa8 })
+    : new THREE.Group();
+  if (!hasModel('underbone_motorcycle')) {
+    const mBody = lam({ color: 0x1d2a55 });
+    box(0.28, 0.35, 1.2, mBody, 0, 0.6, 0, motor);
+    box(0.3, 0.12, 0.6, lam({ color: 0x111111 }), 0, 0.82, 0.1, motor);
+    for (const zz of [-0.55, 0.55]) {
+      const wh = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.08, 6, 12), lam({ color: 0x0b0b0b }));
+      wh.rotation.y = Math.PI / 2; wh.position.set(0, 0.3, zz); motor.add(wh);
+    }
+    box(0.7, 0.05, 0.05, lam({ color: 0x888888 }), 0, 1.05, -0.5, motor);
   }
-  box(0.7, 0.05, 0.05, lam({ color: 0x888888 }), 0, 1.05, -0.5, motor);
-  box(0.16, 0.16, 0.08, basic({ color: 0xfff3c0 }), 0, 0.92, -0.63, motor).name = 'headlamp';
+  box(0.14, 0.14, 0.06, basic({ color: 0xfff3c0 }), 0, 0.88, -0.68, motor).name = 'headlamp';
   motor.position.set(2.4, 0, -27.5); scene.add(motor);
   R.motor = motor;
   col(2.15, 2.65, -28.2, -26.8, 'motor');
@@ -215,11 +225,21 @@ export function buildWorld(scene) {
   const tableMat = lam({ map: tex('wood', { c: '#7a5434' }) });
   const legMat = lam({ color: 0x3a2a1a });
   const mkTable = (cz) => {
-    const top = box(0.72, 0.05, 1.7, tableMat, 1.65, 0.74, cz);
-    for (const [dx, dz] of [[-0.3, -0.75], [0.3, -0.75], [-0.3, 0.75], [0.3, 0.75]]) box(0.05, 0.72, 0.05, legMat, 1.65 + dx, 0.36, cz + dz);
+    if (hasModel('wooden_table')) {
+      const tbl = cloneModel('wooden_table', { fit: [0.74, 0.74, 1.72], stretch: true, env: 0.35 });
+      tbl.position.set(1.65, 0, cz); scene.add(tbl);
+    } else {
+      box(0.72, 0.05, 1.7, tableMat, 1.65, 0.74, cz);
+      for (const [dx, dz] of [[-0.3, -0.75], [0.3, -0.75], [-0.3, 0.75], [0.3, 0.75]]) box(0.05, 0.72, 0.05, legMat, 1.65 + dx, 0.36, cz + dz);
+    }
     const oil = plane(0.6, 1.5, lam({ map: tex('cloth', { c: '#8a1d1d', check: '#d8d2c0' }) }), 1.65, 0.766, cz, 0, -Math.PI / 2);
     // condiment jar + tissue
-    box(0.08, 0.12, 0.08, lam({ color: 0x9a2a16 }), 1.65, 0.82, cz - 0.6);
+    if (hasModel('chili_sauce')) {
+      const cs = cloneModel('chili_sauce', { height: 0.18, env: 0.4 });
+      cs.position.set(1.65, 0.768, cz - 0.6); scene.add(cs);
+    } else {
+      box(0.08, 0.12, 0.08, lam({ color: 0x9a2a16 }), 1.65, 0.82, cz - 0.6);
+    }
     box(0.12, 0.08, 0.1, lam({ color: 0xeeeeee }), 1.65, 0.8, cz + 0.65);
     col(1.25, 2.05, cz - 0.9, cz + 0.9, 'table');
     for (const bx of [0.98, 2.35]) {
@@ -240,7 +260,12 @@ export function buildWorld(scene) {
   ];
   W.seats = seatDefs.map(s => ({ ...s, taken: null }));
   // Darmo's stool
-  const stool = box(0.32, 0.42, 0.32, wood, -2.7, 0.21, 6.9); solid(stool, 0.02);
+  if (hasModel('plastic_stool')) {
+    const stool = cloneModel('plastic_stool', { height: 0.44, env: 0.35 });
+    stool.position.set(-2.7, 0, 6.9); scene.add(stool); solid(stool, 0.02);
+  } else {
+    const stool = box(0.32, 0.42, 0.32, wood, -2.7, 0.21, 6.9); solid(stool, 0.02);
+  }
 
   // ---------- Cak Darmo's house + gudang ----------
   W.setParent(gang, 'gang');
@@ -279,28 +304,53 @@ export function buildWorld(scene) {
   const fz = new THREE.Group(); fz.visible = false; gang.add(fz); R.freezerStuff = fz;
   box(0.4, 0.2, 0.3, lam({ color: 0x2a2a2a, transparent: true, opacity: 0.85 }), -2.85, 0.78, 12.4, fz);
   box(0.3, 0.02, 0.2, lam({ map: tex('sign', { lines: [['KTP', 16], ['MITA AYU L.', 11]], bg: '#7fb0d8' }) }), -2.4, 0.86, 12.35, fz);
-  const helm = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6, 0, 7, 0, 1.6), lam({ color: 0x2f9a3f })); helm.position.set(-2.25, 0.75, 12.55); fz.add(helm);
-  // shelves, sacks, ledger
+  const helm = hasModel('ojol_helmet')
+    ? cloneModel('ojol_helmet', { height: 0.3, env: 0.4 })
+    : new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6, 0, 7, 0, 1.6), lam({ color: 0x2f9a3f }));
+  helm.position.set(-2.25, hasModel('ojol_helmet') ? 0.65 : 0.75, 12.55); fz.add(helm);
+  // shelves, sacks, crates, ledger
   box(0.4, 1.8, 1.4, wood, -3.15, 0.9, 10.2); col(-3.4, -2.95, 9.5, 10.9);
   for (let i = 0; i < 6; i++) box(0.12, 0.16, 0.12, lam({ color: [0x7a2f1a, 0x9a7a2a, 0x3a4a2a][i % 3] }), -3.1, 0.6 + (i % 3) * 0.55, 9.7 + (i >> 1) * 0.25);
-  box(0.5, 0.6, 0.4, lam({ map: tex('cloth', { c: '#8a7a5a' }) }), -0.6, 0.3, 9.3).rotation.y = 0.3; // arang sack
+  if (hasModel('wooden_crate')) {
+    const cr = cloneModel('wooden_crate', { height: 0.55, env: 0.3 });
+    cr.position.set(-3.05, 0, 11.4); gang.add(cr);
+  }
+  if (hasModel('goods_sack')) {
+    const sk = cloneModel('goods_sack', { height: 0.62, env: 0.3 });
+    sk.position.set(-0.6, 0, 9.3); sk.rotation.y = 0.3; gang.add(sk);
+  } else {
+    box(0.5, 0.6, 0.4, lam({ map: tex('cloth', { c: '#8a7a5a' }) }), -0.6, 0.3, 9.3).rotation.y = 0.3; // arang sack
+  }
   const desk = box(0.8, 0.75, 0.5, wood, -0.55, 0.375, 12.3); solid(desk, 0.02);
   const ledger = box(0.3, 0.04, 0.22, lam({ map: tex('ledger') }), -0.55, 0.77, 12.25); R.ledger = ledger;
   R.ledgerHit = box(0.45, 0.25, 0.4, basic({ visible: false }), -0.55, 0.82, 12.25);
   // a mirror in the gudang (for scares)
-  const mirror = plane(0.5, 0.8, new THREE.MeshPhongMaterial({ color: 0x202a2a, shininess: 90, specular: 0x667777 }), -0.1, 1.5, 10.6, -Math.PI / 2);
+  let mirror;
+  if (hasModel('standing_mirror')) {
+    mirror = cloneModel('standing_mirror', { height: 1.65, env: 0.5 });
+    mirror.position.set(-0.18, 0, 10.6); mirror.rotation.y = -Math.PI / 2; gang.add(mirror);
+  } else {
+    mirror = plane(0.5, 0.8, new THREE.MeshPhongMaterial({ color: 0x202a2a, shininess: 90, specular: 0x667777 }), -0.1, 1.5, 10.6, -Math.PI / 2);
+  }
   R.mirror = mirror;
   // hanging wire + skins (hidden until night 4)
   box(3.0, 0.01, 0.01, basic({ color: 0x111111 }), -1.7, 2.3, 10.4);
   R.skinWirePos = [-2.9, -2.1, -1.3, -0.5].map(x => new THREE.Vector3(x, 1.55, 10.4));
 
   // jacket (ojol green) on a nail by the door — hidden at first
-  const jacket = new THREE.Group();
-  const jm = lam({ map: tex('cloth', { c: '#2f8a3f', text: 'OJOL' }) });
-  box(0.5, 0.6, 0.08, jm, 0, 0, 0, jacket);
-  box(0.14, 0.5, 0.08, jm, -0.3, -0.02, 0, jacket).rotation.z = 0.2;
-  box(0.14, 0.5, 0.08, jm, 0.3, -0.02, 0, jacket).rotation.z = -0.2;
-  jacket.position.set(-0.6, 1.5, 8.45); jacket.visible = false; gang.add(jacket); R.jacket = jacket;
+  let jacket;
+  if (hasModel('ojol_jacket_bomber')) {
+    jacket = cloneModel('ojol_jacket_bomber', { height: 0.7, env: 0.35 });
+    jacket.position.set(-0.6, 1.15, 8.42); jacket.rotation.y = Math.PI;
+  } else {
+    jacket = new THREE.Group();
+    const jm = lam({ map: tex('cloth', { c: '#2f8a3f', text: 'OJOL' }) });
+    box(0.5, 0.6, 0.08, jm, 0, 0, 0, jacket);
+    box(0.14, 0.5, 0.08, jm, -0.3, -0.02, 0, jacket).rotation.z = 0.2;
+    box(0.14, 0.5, 0.08, jm, 0.3, -0.02, 0, jacket).rotation.z = -0.2;
+    jacket.position.set(-0.6, 1.5, 8.45);
+  }
+  jacket.visible = false; gang.add(jacket); R.jacket = jacket;
 
   // posters on the right wall near the pole (facing -x, toward the cart)
   R.posterSlots = [

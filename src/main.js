@@ -14,6 +14,7 @@ import { Scares, dressGhost, twitch } from './scare.js';
 import { nightEnv, setWet } from './pbr.js';
 import { buildSky, buildGangExtras, buildMakam } from './env.js';
 import { makePocong, hopPocong } from './npc.js';
+import { preloadAssets } from './assets3d.js';
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
@@ -56,7 +57,7 @@ class Game {
     this.pocong = makePocong(); this.pocong.visible = false; this.scene.add(this.pocong);
     nightEnv(this.renderer, this.scene);
     this.scares = new Scares(this);
-    this.photoDouble = makeHuman({ shirt: '#2a3a2a', pants: '#22252a', skin: '#c08a64', hair: '#120c0a', seed: 2 }); this.photoDouble.g.visible = false; this.scene.add(this.photoDouble.g);
+    this.photoDouble = makeHuman({ glb: 'ojol_rider_no_jacket', height: 1.72, shirt: '#2a3a2a', pants: '#22252a', skin: '#c08a64', hair: '#120c0a', seed: 2 }); this.photoDouble.g.visible = false; this.scene.add(this.photoDouble.g);
     this.ghostRig = makeHuman({ shirt: '#d8d6cc', pants: '#cfcac0', skin: '#d9d4cc', long: true, seed: 66 }); dressGhost(this.ghostRig, 'mita', { hair: true, cover: 0.35, hairLen: 0.8, hairN: 90, robe: true });
     poseStand(this.ghostRig, 0, 0); this.ghostRig.arms.forEach(a => (a.ap.rotation.x = 0.05)); this.ghostRig.g.visible = false; this.scene.add(this.ghostRig.g);
     this.env = 'gang'; this.pressure = 1;
@@ -137,13 +138,14 @@ class Game {
 
   // ---------------- characters ----------------
   makeDarmo() {
-    const rig = makeHuman({ shirt: '#d9d6c8', sleeveless: true, pants: '#3a2a4a', sarung: '#5a3a6a', skin: '#a8714c', hat: 'peci', face: { mustache: true, old: true }, belly: true, seed: 7 });
+    const rig = makeHuman({ glb: 'shopkeeper', height: 1.70, shirt: '#d9d6c8', sleeveless: true, pants: '#3a2a4a', sarung: '#5a3a6a', skin: '#a8714c', hat: 'peci', face: { mustache: true, old: true }, belly: true, seed: 7 });
     this.scene.add(rig.g);
     this.darmo = { rig, mode: 'stand', target: null, onArrive: null, visible: true };
     rig.g.position.set(-2.4, 0, 6.4); rig.g.rotation.y = Math.PI;
     // cigarette ember
     const cig = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.06), new THREE.MeshBasicMaterial({ color: 0xff5a1a }));
-    cig.position.set(0.04, 0.12, 0.17); rig.neck.add(cig);
+    if (rig.isGLB) { cig.position.set(0.03, 1.52, 0.13); rig.g.add(cig); }
+    else { cig.position.set(0.04, 0.12, 0.17); rig.neck.add(cig); }
     this.setIt(rig.g, { label: () => this.darmoTalk ? null : 'Bicara dengan Cak Darmo', act: () => this.talkDarmo() });
   }
   async talkDarmo() {
@@ -183,7 +185,9 @@ class Game {
     seat.taken = c;
     // bubble
     const bub = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex('sign', { lines: [['!', 48]], bg: '#ffcf4a', fg: '#7a1010' }), depthTest: false }));
-    bub.scale.set(0.16, 0.08, 1); bub.position.y = 1.0; bub.visible = false; rig.neck.add(bub); c.bub = bub;
+    if (rig.isGLB) { bub.scale.set(0.22, 0.12, 1); bub.position.set(0, 2.05, 0); rig.g.add(bub); }
+    else { bub.scale.set(0.16, 0.08, 1); bub.position.y = 1.0; rig.neck.add(bub); }
+    bub.visible = false; c.bub = bub;
     this.setIt(rig.g, { label: () => this.custLabel(c), act: () => this.custAct(c) });
     c.seated = new Promise(r => (c._seated = r));
     c.ordered = new Promise(r => (c._ordered = r));
@@ -690,6 +694,10 @@ class Game {
 }
 
 // ---------- boot ----------
-const game = new Game();
-// the scene is procedural: once fonts are in, everything is ready
-(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { $('loading').textContent = 'Siap.'; });
+const loadingEl = $('loading');
+preloadAssets((done, total) => {
+  if (loadingEl) loadingEl.textContent = `Memuat aset 3D (${done}/${total})…`;
+}).then(() => {
+  const game = new Game();
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { if (loadingEl) loadingEl.textContent = 'Siap.'; });
+});

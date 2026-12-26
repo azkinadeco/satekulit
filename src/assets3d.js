@@ -1,0 +1,212 @@
+// Loader & adapter for curated GLB assets from asia-3d-assets (Microsoft Rocketbox + Indonesian props/buildings).
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+
+const MANIFEST = {
+  // Characters
+  shopkeeper: 'assets/models/chars/shopkeeper.glb',
+  ojol_rider: 'assets/models/chars/ojol_rider.glb',
+  ojol_rider_no_jacket: 'assets/models/chars/ojol_rider_no_jacket.glb',
+  villager_man: 'assets/models/chars/villager_man.glb',
+  javanese_woman: 'assets/models/chars/javanese_woman.glb',
+  villager_woman: 'assets/models/chars/villager_woman.glb',
+  farmer: 'assets/models/chars/farmer.glb',
+  police_officer: 'assets/models/chars/police_officer.glb',
+  // Buildings
+  colonial_corner_building: 'assets/models/buildings/colonial_corner_building.glb',
+  colonial_house: 'assets/models/buildings/colonial_house.glb',
+  colonial_long_block: 'assets/models/buildings/colonial_long_block.glb',
+  kampung_house: 'assets/models/buildings/kampung_house.glb',
+  guard_post: 'assets/models/buildings/guard_post.glb',
+  // Props & Vehicles
+  angkot: 'assets/models/props/angkot.glb',
+  underbone_motorcycle: 'assets/models/props/underbone_motorcycle.glb',
+  becak: 'assets/models/props/becak.glb',
+  utility_pole: 'assets/models/props/utility_pole.glb',
+  wooden_table: 'assets/models/props/wooden_table.glb',
+  plastic_stool: 'assets/models/props/plastic_stool.glb',
+  standing_mirror: 'assets/models/props/standing_mirror.glb',
+  goods_sack: 'assets/models/props/goods_sack.glb',
+  wooden_crate: 'assets/models/props/wooden_crate.glb',
+  ojol_helmet: 'assets/models/props/ojol_helmet.glb',
+  ojol_jacket_bomber: 'assets/models/props/ojol_jacket_bomber.glb',
+  chili_sauce: 'assets/models/props/chili_sauce.glb',
+  // Nature
+  bamboo_clump: 'assets/models/nature/bamboo_clump.glb',
+  banana_plant: 'assets/models/nature/banana_plant.glb',
+  potted_plant: 'assets/models/nature/potted_plant.glb',
+  grass_clump: 'assets/models/nature/grass_clump.glb',
+  boulders: 'assets/models/nature/boulders.glb',
+};
+
+const CACHE = new Map();
+const loader = new GLTFLoader();
+
+export async function preloadAssets(onProgress) {
+  const entries = Object.entries(MANIFEST);
+  let done = 0;
+  await Promise.all(entries.map(async ([key, url]) => {
+    try {
+      const gltf = await loader.loadAsync(url);
+      CACHE.set(key, gltf);
+    } catch (e) {
+      console.warn('[assets3d] Failed to load', key, url, e);
+    } finally {
+      done++;
+      if (onProgress) onProgress(done, entries.length);
+    }
+  }));
+}
+
+export function hasModel(key) {
+  return CACHE.has(key);
+}
+
+// Clones a cached GLB, tunes materials for night horror lighting, and optionally scales/aligns it.
+export function cloneModel(key, opts = {}) {
+  const gltf = CACHE.get(key);
+  if (!gltf) return null;
+  const isSkinned = gltf.animations?.length > 0 || key in {
+    shopkeeper: 1, ojol_rider: 1, ojol_rider_no_jacket: 1, villager_man: 1,
+    javanese_woman: 1, villager_woman: 1, farmer: 1, police_officer: 1,
+  };
+  const model = isSkinned ? cloneSkinned(gltf.scene) : gltf.scene.clone(true);
+  const env = opts.env ?? 0.35;
+  const tint = opts.tint ? new THREE.Color(opts.tint) : null;
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = opts.castShadow ?? true;
+    o.receiveShadow = opts.receiveShadow ?? true;
+    if (o.material) {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      const cloned = mats.map(m => {
+        const cm = m.clone();
+        if (cm.isMeshStandardMaterial) {
+          cm.envMapIntensity = env;
+          if (opts.roughness != null) cm.roughness = Math.max(cm.roughness, opts.roughness);
+        }
+        if (tint && cm.color) cm.color.multiply(tint);
+        return cm;
+      });
+      o.material = Array.isArray(o.material) ? cloned : cloned[0];
+    }
+  });
+
+  const wrap = new THREE.Group();
+  wrap.add(model);
+
+  // Measure and fit if requested
+  if (opts.height || opts.fit || opts.scale || opts.ground) {
+    wrap.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+
+    let sx = 1, sy = 1, sz = 1;
+    if (opts.fit) {
+      const [tw, th, td] = opts.fit;
+      if (opts.stretch) {
+        sx = tw / (size.x || 1); sy = th / (size.y || 1); sz = td / (size.z || 1);
+      } else {
+        const k = Math.min(
+          tw ? tw / (size.x || 1) : Infinity,
+          th ? th / (size.y || 1) : Infinity,
+          td ? td / (size.z || 1) : Infinity
+        );
+        sx = sy = sz = Number.isFinite(k) ? k : 1;
+      }
+    } else if (opts.height) {
+      const k = opts.height / (size.y || 1);
+      sx = sy = sz = k;
+    } else if (opts.scale) {
+      sx = sy = sz = opts.scale;
+    }
+
+    model.scale.multiply(new THREE.Vector3(sx, sy, sz));
+    wrap.updateMatrixWorld(true);
+    const box2 = new THREE.Box3().setFromObject(model);
+    const c2 = new THREE.Vector3();
+    box2.getCenter(c2);
+    if (opts.centerXZ !== false) {
+      model.position.x -= c2.x;
+      model.position.z -= c2.z;
+    }
+    if (opts.ground !== false) {
+      model.position.y -= box2.min.y;
+    }
+  }
+  return wrap;
+}
+
+// Creates a Rocketbox GLB character rig compatible with npc.js / main.js / story.js.
+export function makeGLBHuman(charKey, o = {}) {
+  const gltf = CACHE.get(charKey);
+  if (!gltf) return null;
+  const targetH = (o.height || 1.72) * (o.scale || 1);
+  const g = new THREE.Group();
+  const model = cloneModel(charKey, { height: targetH, env: o.env ?? 0.3, roughness: 0.65, tint: o.tint });
+  if (!model) return null;
+  g.add(model);
+
+  const bones = {};
+  model.traverse(n => {
+    if (n.isBone) bones[n.name] = n;
+  });
+
+  const mixer = new THREE.AnimationMixer(model);
+  const actions = {};
+  for (const clip of gltf.animations || []) {
+    actions[clip.name] = mixer.clipAction(clip);
+  }
+  if (actions.idle) actions.idle.play();
+
+  // Safe bone fallback objects so code accessing rig.neck / rig.head / rig.arms never crashes
+  const dummy = () => new THREE.Group();
+  const headBone = bones.head || bones.neck_01 || dummy();
+  const neckBone = bones.neck_01 || headBone;
+  const pelvisBone = bones.pelvis || dummy();
+  const torsoBone = bones.spine_02 || bones.spine_01 || dummy();
+
+  const rig = {
+    g,
+    model,
+    isGLB: true,
+    charKey,
+    bones,
+    hips: pelvisBone,
+    torso: torsoBone,
+    neck: neckBone,
+    head: headBone,
+    arms: [
+      { ap: bones.upperarm_l || dummy(), el: bones.lowerarm_l || dummy() },
+      { ap: bones.upperarm_r || dummy(), el: bones.lowerarm_r || dummy() },
+    ],
+    legs: [
+      { lp: bones.thigh_l || dummy(), knee: bones.calf_l || dummy() },
+      { lp: bones.thigh_r || dummy(), knee: bones.calf_r || dummy() },
+    ],
+    mixer,
+    actions,
+    curAnim: actions.idle ? 'idle' : null,
+    t: Math.random() * 10,
+    _lastT: null,
+    _pelvisY: pelvisBone.position ? pelvisBone.position.y : 0,
+  };
+
+  rig.play = (name, speed = 1) => {
+    const next = actions[name] || actions.idle;
+    if (!next) return;
+    next.timeScale = speed;
+    if (rig.curAnim === name) return;
+    const prev = actions[rig.curAnim];
+    if (prev && prev !== next) prev.fadeOut(0.2);
+    next.reset().fadeIn(0.2).play();
+    rig.curAnim = name;
+  };
+
+  g.userData.rig = rig;
+  return rig;
+}
