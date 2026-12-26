@@ -9,6 +9,7 @@ const MANIFEST = {
   melayu_man: 'assets/models/chars/melayu_man.glb',
   tax_officer: 'assets/models/chars/tax_officer.glb',
   civil_servant_man: 'assets/models/chars/civil_servant_man.glb',
+  shopkeeper: 'assets/models/chars/shopkeeper.glb',
   doctor: 'assets/models/chars/doctor.glb',
   civil_servant_woman: 'assets/models/chars/civil_servant_woman.glb',
   ojol_rider: 'assets/models/chars/ojol_rider.glb',
@@ -40,6 +41,7 @@ const MANIFEST = {
   water_gallon: 'assets/models/props/water_gallon.glb',
   gas_cylinder: 'assets/models/props/gas_cylinder.glb',
   iced_tea_glass: 'assets/models/props/iced_tea_glass.glb',
+  hair_long_straight: 'assets/models/props/hair_long_straight.glb',
   // Nature
   bamboo_clump: 'assets/models/nature/bamboo_clump.glb',
   banana_plant: 'assets/models/nature/banana_plant.glb',
@@ -117,7 +119,7 @@ export function cloneModel(key, opts = {}) {
   const gltf = CACHE.get(key);
   if (!gltf) return null;
   const isSkinned = gltf.animations?.length > 0 || key in {
-    javanese_man: 1, melayu_man: 1, tax_officer: 1, civil_servant_man: 1, doctor: 1, civil_servant_woman: 1,
+    javanese_man: 1, melayu_man: 1, tax_officer: 1, civil_servant_man: 1, shopkeeper: 1, doctor: 1, civil_servant_woman: 1,
     ojol_rider: 1, ojol_rider_no_jacket: 1, villager_man: 1, javanese_woman: 1, villager_woman: 1, farmer: 1, police_officer: 1,
   };
   const model = isSkinned ? cloneSkinned(gltf.scene) : gltf.scene.clone(true);
@@ -215,7 +217,27 @@ export function makeGLBHuman(charKey, o = {}) {
   const bones = {};
   model.traverse(n => {
     if (n.isBone) bones[n.name] = n;
+    if (n.isMesh && o.hideMeshes?.includes(n.name)) n.visible = false;
   });
+
+  if (o.hairGlb && hasModel(o.hairGlb) && bones.head) {
+    const hair = cloneModel(o.hairGlb, { ground: false, centerXZ: false, env: 0.2, roughness: 0.45 });
+    if (hair) {
+      hair.traverse(m => {
+        if (m.isMesh && m.material) {
+          m.material.side = THREE.DoubleSide;
+          m.material.alphaTest = 0.35;
+        }
+      });
+      // Compensate for head bone world scale (e.g. cm-to-m scale on Rocketbox armature)
+      model.updateMatrixWorld(true);
+      const ws = new THREE.Vector3();
+      bones.head.getWorldScale(ws);
+      hair.scale.set(1 / (ws.x || 1), 1 / (ws.y || 1), 1 / (ws.z || 1));
+      hair.position.set(0, 0.015 / (ws.y || 1), -0.01 / (ws.z || 1));
+      bones.head.add(hair);
+    }
+  }
 
   // Attach glowing horror eyes directly onto eyeball bones for ghost variants
   if (o.ghostMode === 'white_red_eyes' || o.ghostMode === 'bloody') {
