@@ -7,6 +7,8 @@ const MANIFEST = {
   // Characters
   javanese_man: 'assets/models/chars/javanese_man.glb',
   melayu_man: 'assets/models/chars/melayu_man.glb',
+  tax_officer: 'assets/models/chars/tax_officer.glb',
+  civil_servant_man: 'assets/models/chars/civil_servant_man.glb',
   doctor: 'assets/models/chars/doctor.glb',
   civil_servant_woman: 'assets/models/chars/civil_servant_woman.glb',
   ojol_rider: 'assets/models/chars/ojol_rider.glb',
@@ -115,8 +117,8 @@ export function cloneModel(key, opts = {}) {
   const gltf = CACHE.get(key);
   if (!gltf) return null;
   const isSkinned = gltf.animations?.length > 0 || key in {
-    javanese_man: 1, melayu_man: 1, doctor: 1, civil_servant_woman: 1, ojol_rider: 1, ojol_rider_no_jacket: 1,
-    villager_man: 1, javanese_woman: 1, villager_woman: 1, farmer: 1, police_officer: 1,
+    javanese_man: 1, melayu_man: 1, tax_officer: 1, civil_servant_man: 1, doctor: 1, civil_servant_woman: 1,
+    ojol_rider: 1, ojol_rider_no_jacket: 1, villager_man: 1, javanese_woman: 1, villager_woman: 1, farmer: 1, police_officer: 1,
   };
   const model = isSkinned ? cloneSkinned(gltf.scene) : gltf.scene.clone(true);
   const env = opts.env ?? 0.35;
@@ -276,6 +278,7 @@ export function makeGLBHuman(charKey, o = {}) {
 
   const _up = new THREE.Vector3(0, 1, 0);
   const _right = new THREE.Vector3(1, 0, 0);
+  const _fwd = new THREE.Vector3(0, 0, 1);
   const _invQ = new THREE.Quaternion();
   const _modQ = new THREE.Quaternion();
   const _localAxis = new THREE.Vector3();
@@ -301,16 +304,20 @@ export function makeGLBHuman(charKey, o = {}) {
   };
 
   rig.applySit = (eating = false, t = 0) => {
-    // Rotate thighs forward (+Z), shins down (-Y), and arms relaxed at table height in character space
+    // Rotate thighs forward (+Z), shins down (-Y), and tuck arms naturally onto lap/table
     rotCharAxis(bones.thigh_l, _right, -1.48);
     rotCharAxis(bones.thigh_r, _right, -1.48);
     rotCharAxis(bones.calf_l, _right, 1.48);
     rotCharAxis(bones.calf_r, _right, 1.48);
-    rotCharAxis(bones.upperarm_l, _right, -0.35);
-    rotCharAxis(bones.lowerarm_l, _right, -0.65);
+    rotCharAxis(bones.upperarm_l, _right, -0.18);
+    rotCharAxis(bones.upperarm_l, _fwd, -0.12);
+    rotCharAxis(bones.lowerarm_l, _right, -0.78);
+    rotCharAxis(bones.lowerarm_l, _up, 0.22);
     const e = eating ? Math.max(0, Math.sin(t * 3)) : 0;
-    rotCharAxis(bones.upperarm_r, _right, -0.35 - e * 0.35);
-    rotCharAxis(bones.lowerarm_r, _right, -0.65 - e * 0.45);
+    rotCharAxis(bones.upperarm_r, _right, -0.18 - e * 0.25);
+    rotCharAxis(bones.upperarm_r, _fwd, 0.12);
+    rotCharAxis(bones.lowerarm_r, _right, -0.78 - e * 0.35);
+    rotCharAxis(bones.lowerarm_r, _up, -0.22);
   };
 
   rig.play = (name, speed = 1) => {
