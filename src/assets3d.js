@@ -126,9 +126,10 @@ export function cloneModel(key, opts = {}) {
   const model = isSkinned ? cloneSkinned(gltf.scene) : gltf.scene.clone(true);
   const env = opts.env ?? 0.35;
   const tint = opts.tint ? new THREE.Color(opts.tint) : null;
+  const noShadowNames = new Set(['Eyebrows', 'Eyelashes', 'Eyes', 'Stockings', 'Mouth', 'Under']);
   model.traverse(o => {
     if (!o.isMesh) return;
-    o.castShadow = opts.castShadow ?? true;
+    o.castShadow = (opts.castShadow ?? true) && !noShadowNames.has(o.name);
     o.receiveShadow = opts.receiveShadow ?? true;
     if (o.material) {
       const mats = Array.isArray(o.material) ? o.material : [o.material];
@@ -312,9 +313,10 @@ export function makeGLBHuman(charKey, o = {}) {
 
   const rotCharAxis = (bone, charAxis, angle) => {
     if (!bone || !angle) return;
-    model.updateMatrixWorld(true);
+    model.updateWorldMatrix(true, false);
     model.getWorldQuaternion(_modQ);
     if (bone.parent) {
+      bone.parent.updateWorldMatrix(true, false);
       bone.parent.getWorldQuaternion(_invQ).invert().multiply(_modQ);
       _localAxis.copy(charAxis).applyQuaternion(_invQ).normalize();
     } else {
@@ -360,4 +362,26 @@ export function makeGLBHuman(charKey, o = {}) {
 
   g.userData.rig = rig;
   return rig;
+}
+
+const WARMED = new Set();
+export function warmupModels(keys, renderer, scene, camera) {
+  if (!renderer || !scene || !camera) return;
+  const added = [];
+  for (const k of keys) {
+    if (WARMED.has(k) || !CACHE.has(k)) continue;
+    WARMED.add(k);
+    const m = cloneModel(k, { height: 1.6 });
+    if (m) {
+      m.position.set(0, -40, 0);
+      m.frustumCulled = false;
+      m.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+      scene.add(m);
+      added.push(m);
+    }
+  }
+  if (added.length) {
+    renderer.compile(scene, camera);
+    for (const m of added) scene.remove(m);
+  }
 }

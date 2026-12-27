@@ -14,7 +14,7 @@ import { Scares, dressGhost, twitch } from './scare.js';
 import { nightEnv, setWet } from './pbr.js';
 import { buildSky, buildGangExtras, buildMakam } from './env.js';
 import { makePocong, hopPocong } from './npc.js';
-import { preloadAssets } from './assets3d.js';
+import { preloadAssets, warmupModels } from './assets3d.js';
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
@@ -172,6 +172,8 @@ class Game {
   }
   showFigure(pos, yaw = 0) { const f = this.figure; f.on = true; f.rig.g.visible = true; f.rig.g.position.copy(pos); f.rig.g.rotation.y = yaw; poseStand(f.rig, 0, 0); f.rig.arms.forEach(a => a.ap.rotation.x = 0.1); f.rig.neck.rotation.z = 0.4; }
   hideFigure() { this.figure.on = false; this.figure.rig.g.visible = false; }
+
+  warmupChars(keys) { warmupModels(keys, this.renderer, this.scene, this.camera); }
 
   setIt(obj, it) { obj.userData.it = it; this.W.interact.push(obj); }
 

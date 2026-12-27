@@ -60,12 +60,14 @@ export async function runNight(G, start, alive) {
     6: ['freya', 'ojol_rider_no_jacket'],
   };
   await ensureModels(nightChars[start] || []);
+  G.warmupChars?.(nightChars[start] || []);
   const A = async (p) => { const r = await p; if (!alive()) throw 'abort'; return r; };
   const K = { G, A, alive };
   let n = start;
   if (n === 0) { await prolog(K); n = 1; }
   while (n <= 6) {
     await ensureModels(nightChars[n] || []);
+    G.warmupChars?.(nightChars[n] || []);
     G.state.night = n; G.save(n);
     G.resetNight(); G.ui.night(n); G.ui.money(G.state.money); G.setClock(23 * 60);
     G.ui.show(false);
